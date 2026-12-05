@@ -704,6 +704,9 @@ function setupFog(currentDay) {
   const cream = tokens.getPropertyValue('--cream').trim();
   const cream70 = tokens.getPropertyValue('--cream-70').trim();
   const plum = tokens.getPropertyValue('--plum').trim();
+  const paper = tokens.getPropertyValue('--paper').trim();
+  const ink = tokens.getPropertyValue('--ink').trim();
+  const binding = tokens.getPropertyValue('--binding').trim();
 
   placeInScene(canvas, WINDOW_GLASS);
   canvas.hidden = false;
@@ -951,13 +954,17 @@ function setupFog(currentDay) {
     return (glassMask = c);
   }
 
-  const dateText = formatShortDate(dateOfDay(currentDay));            // "5 December"
+  const date = dateOfDay(currentDay);
+  const dateText = formatShortDate(date);                                          // "5 December"
+  const stampDate = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });  // "5 Dec"
+  document.getElementById('stampPlace').textContent = `Paris · ${stampDate}`;
   const fileName = `librairie-de-noel-${dateText.toLowerCase().replace(/\s+/g, '-')}.png`;
 
   async function renderStory() {
     await Promise.all([
       document.fonts.load('92px Gloock'),
       document.fonts.load('italic 52px "Instrument Serif"'),
+      document.fonts.load('38px "Homemade Apple"'),
       maskImg.decode().catch(() => {}),
     ]);
     const W = 1080, H = 1920;
@@ -977,6 +984,7 @@ function setupFog(currentDay) {
     o.drawImage(base, gx - frame, gy - frame, sw, sh, dx, dy, dw, dh);
 
     // Snow + fog, cut to the glass like on the page
+    render(performance.now());                        // make sure the fog shows the latest stroke
     const glass = sizedCanvas(gw * k, gh * k);
     const g = glass.getContext('2d');
     g.drawImage(snow, 0, 0, glass.width, glass.height);
@@ -996,7 +1004,111 @@ function setupFog(currentDay) {
     o.font = 'italic 52px "Instrument Serif"';
     o.fillText(dateText, W / 2, dy + dh + 215);
 
+    // The stamp in the top-right corner, a little crooked, with a Paris postmark over it
+    const stamp = makeStamp();
+    const stampX = W - 56 - stamp.width, stampY = 70;
+    o.save();
+    o.translate(stampX + stamp.width / 2, stampY + stamp.height / 2);
+    o.rotate(-4 * Math.PI / 180);
+    o.drawImage(stamp, -stamp.width / 2, -stamp.height / 2);
+    o.restore();
+
+    // The postmark: cream where it lands on the dark card, ink where it lands on the stamp
+    const pmX = stampX + 18, pmY = stampY + 168;
+    drawPostmark(o, pmX, pmY, cream, 0.5);
+    o.save();
+    o.translate(stampX + stamp.width / 2, stampY + stamp.height / 2);
+    o.rotate(-4 * Math.PI / 180);
+    o.beginPath();
+    o.rect(-stamp.width / 2 + 7, -stamp.height / 2 + 7, stamp.width - 14, stamp.height - 14);
+    o.rotate(4 * Math.PI / 180);
+    o.translate(-(stampX + stamp.width / 2), -(stampY + stamp.height / 2));
+    o.clip();
+    o.fillStyle = paper;                                  // hide the cream pass under the stamp...
+    o.fillRect(0, 0, W, H);
+    o.restore();
+    o.save();                                             // ...then redraw the stamp and ink it
+    o.translate(stampX + stamp.width / 2, stampY + stamp.height / 2);
+    o.rotate(-4 * Math.PI / 180);
+    o.drawImage(stamp, -stamp.width / 2, -stamp.height / 2);
+    o.beginPath();
+    o.rect(-stamp.width / 2 + 7, -stamp.height / 2 + 7, stamp.width - 14, stamp.height - 14);
+    o.rotate(4 * Math.PI / 180);
+    o.translate(-(stampX + stamp.width / 2), -(stampY + stamp.height / 2));
+    o.clip();
+    drawPostmark(o, pmX, pmY, ink, 0.62);
+    o.restore();
+
     return new Promise(resolve => out.toBlob(resolve, 'image/png'));
+  }
+
+  // The postage stamp, drawn for the postcard: the same design as the button
+  function makeStamp() {
+    const w = 190, h = 206;
+    const c = sizedCanvas(w, h);
+    const s = c.getContext('2d');
+    s.fillStyle = paper;
+    s.fillRect(0, 0, w, h);
+
+    // Perforations: punch little half-circles out of every edge
+    s.globalCompositeOperation = 'destination-out';
+    const hole = 6.5;
+    const nx = Math.round(w / 19), ny = Math.round(h / 19);
+    for (let i = 0; i < nx; i++) {
+      const x = (i + 0.5) * w / nx;
+      [0, h].forEach(y => { s.beginPath(); s.arc(x, y, hole, 0, Math.PI * 2); s.fill(); });
+    }
+    for (let i = 0; i < ny; i++) {
+      const y = (i + 0.5) * h / ny;
+      [0, w].forEach(x => { s.beginPath(); s.arc(x, y, hole, 0, Math.PI * 2); s.fill(); });
+    }
+    s.globalCompositeOperation = 'source-over';
+
+    // The thin dark-red inner frame, the place and date, and "send it"
+    s.strokeStyle = binding;
+    s.lineWidth = 3;
+    s.strokeRect(18, 18, w - 36, h - 36);
+    s.textAlign = 'center';
+    s.textBaseline = 'middle';
+    s.fillStyle = binding;
+    s.font = 'italic 30px "Instrument Serif"';
+    s.fillText(`Paris · ${stampDate}`, w / 2, 72);
+    s.fillStyle = ink;
+    s.font = '34px "Homemade Apple"';
+    s.fillText('send it', w / 2, 138);
+    return c;
+  }
+
+  // A round "Paris" postmark in ink, with three wavy cancel lines
+  function drawPostmark(o, cx, cy, colour, alpha) {
+    o.save();
+    o.translate(cx, cy);
+    o.rotate(-0.14);
+    o.globalAlpha = alpha;
+    o.strokeStyle = o.fillStyle = colour;
+    o.lineWidth = 4;
+    o.beginPath(); o.arc(0, 0, 88, 0, Math.PI * 2); o.stroke();
+    o.lineWidth = 2.5;
+    o.beginPath(); o.arc(0, 0, 64, 0, Math.PI * 2); o.stroke();
+
+    o.font = 'italic 28px "Instrument Serif"';
+    textOnCircle(o, 'Paris', 76, -Math.PI / 2, true);
+    textOnCircle(o, String(date.getFullYear()), 76, Math.PI / 2, false);
+    o.textAlign = 'center';
+    o.textBaseline = 'middle';
+    o.font = 'italic 34px "Instrument Serif"';
+    o.fillText(stampDate, 0, 0);
+
+    o.lineWidth = 4;
+    for (let i = -1; i <= 1; i++) {
+      o.beginPath();
+      for (let x = -320; x <= -98; x += 4) {
+        const y = i * 26 + Math.sin(x / 13) * 6;
+        if (x === -320) o.moveTo(x, y); else o.lineTo(x, y);
+      }
+      o.stroke();
+    }
+    o.restore();
   }
 
   // The picture is made just after each stroke, while the writing is clearest.
@@ -1033,13 +1145,41 @@ function setupFog(currentDay) {
     confirmSaved();
   });
 
+  // A quiet "done": the handwritten line changes for a moment (and screen readers hear it)
+  const line = document.getElementById('postcardLine');
+  const status = document.getElementById('postcardStatus');
   function confirmSaved() {
-    save.textContent = 'saved';
-    setTimeout(() => { save.textContent = 'save my window'; }, 2000);
+    line.textContent = 'your postcard is ready';
+    status.textContent = 'Postcard saved';
+    setTimeout(() => {
+      line.textContent = 'turn your window into a postcard';
+      status.textContent = '';
+    }, 2500);
   }
 }
 
 // Small canvas helpers
+
+// Write text around a circle (centred on angle `centre`), upright on top or at the bottom
+function textOnCircle(o, text, r, centre, onTop) {
+  o.textAlign = 'center';
+  o.textBaseline = 'middle';
+  const chars = [...text];
+  const widths = chars.map(ch => o.measureText(ch).width * 1.18);   // a little letter-spacing
+  const total = widths.reduce((a, b) => a + b, 0) / r;              // in radians
+  let a = onTop ? centre - total / 2 : centre + total / 2;
+  chars.forEach((ch, i) => {
+    const step = widths[i] / r;
+    const mid = onTop ? a + step / 2 : a - step / 2;
+    o.save();
+    o.rotate(mid);
+    o.translate(r, 0);
+    o.rotate(onTop ? Math.PI / 2 : -Math.PI / 2);
+    o.fillText(ch, 0, 0);
+    o.restore();
+    a = onTop ? a + step : a - step;
+  });
+}
 function sizedCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));

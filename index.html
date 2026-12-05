@@ -67,9 +67,18 @@
           <span class="pencil__new" aria-hidden="true">new</span>
           <span class="visually-hidden" id="pencilLabel">Open today's note</span>
         </button>
-        <!-- Day 1: a handwritten hint on the glass, and the button that keeps what you wrote -->
+        <!-- Day 1: a handwritten hint on the glass, and a postage stamp stuck on the
+             glass that turns what you wrote into a postcard -->
         <p class="window-hint" id="windowHint" aria-hidden="true" hidden>write on the window</p>
-        <button class="save-window" id="saveWindow" type="button" hidden>save my window</button>
+        <button class="postcard" id="saveWindow" type="button" aria-label="Turn your window into a postcard" hidden>
+          <span class="stamp" aria-hidden="true">
+            <span class="stamp__frame">
+              <span class="stamp__place" id="stampPlace">Paris · 5 Dec</span>
+              <span class="stamp__send">send it</span>
+            </span>
+          </span>
+          <span class="postcard__line" id="postcardLine" aria-hidden="true">turn your window into a postcard</span>
+        </button>
 
         <!-- (The two wall-light switches are added here by script.js) -->
       </div>
@@ -136,6 +145,9 @@
     <p class="note__next" id="noteNext"></p>
   </aside>
 
+
+  <!-- Says "Postcard saved" to screen readers after the stamp is used -->
+  <p class="visually-hidden" id="postcardStatus" role="status"></p>
 
   <noscript><p class="noscript">This little bookshop needs JavaScript to light its lamps.</p></noscript>
 </body>

@@ -218,31 +218,80 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .window-hint[hidden] { display: none; }
 .window-hint.is-gone { opacity: 0; }
 
-/* "save my window": a quiet text button on the wall just under the glass */
-.save-window {
+/* The postcard stamp: a paper postage stamp stuck on the bottom-right corner
+   of the glass. The whole thing (stamp + handwritten line) is one button.
+   The perforated edge is a dashed outline in the paper colour: the gaps
+   between the dashes read as the holes of a torn-off stamp. */
+.postcard {
   position: absolute;
-  left: 50.47%;
-  top: 71%;
-  translate: -50% 0;
+  right: 38.7%;                   /* = just inside the glass's right edge (61.3% of the room) */
+  bottom: 32.5%;                  /* = just above the glass's bottom edge (67.5%) */
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0;
   border: 0;
   background: none;
+  cursor: pointer;
+}
+.postcard[hidden] { display: none; }
+.postcard:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 10px; }
+
+.stamp {
+  display: block;
+  width: 76px;
+  padding: 5px;
+  background: var(--paper);
+  outline: 3px dashed var(--paper);
+  rotate: -4deg;
+  box-shadow: 0 3px 6px var(--paper-shadow);
+  animation: stamp-in 0.7s var(--ease) backwards;
+  transition: translate 0.25s var(--ease);
+}
+.postcard:hover .stamp { translate: 0 -2px; }
+
+/* It drops onto the glass: a little higher, more tilted, a touch bigger */
+@keyframes stamp-in {
+  from { opacity: 0; transform: translateY(-14px) rotate(-8deg) scale(1.06); }
+}
+
+.stamp__frame {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 4px 5px;
+  border: 1px solid var(--binding);
+}
+.stamp__place {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.125rem;
-  color: var(--cream);
+  font-size: 0.75rem;
+  line-height: 1.1;
+  color: var(--binding);
   white-space: nowrap;
-  text-shadow: 0 1px 10px var(--shade);
-  text-decoration: underline var(--cream-30);
-  text-underline-offset: 4px;
-  cursor: pointer;
-  animation: fade-in 0.6s var(--ease) backwards;
-  transition: text-decoration-color 0.2s var(--ease);
 }
-.save-window[hidden] { display: none; }
-.save-window:hover { text-decoration-color: var(--cream); }
-.save-window:focus-visible { outline: 1px solid var(--cream); outline-offset: 2px; }
+.stamp__send {
+  font-family: var(--font-hand);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* The handwritten invitation, next to the stamp */
+.postcard__line {
+  position: absolute;
+  left: calc(100% + 18px);
+  top: 50%;
+  translate: 0 -50%;
+  rotate: -3deg;
+  font-family: var(--font-hand);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--cream);
+  text-shadow: 0 1px 10px var(--shade), 0 0 3px var(--shade);
+  white-space: nowrap;
+  animation: fade-in 0.8s var(--ease) 0.35s backwards;
+}
 
 /* On Day 1 the snow is the "new thing", so it fades in like an object */
 .snow.is-new { animation: fade-in 2.4s var(--ease) 0.4s both; }
@@ -821,6 +870,19 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
     padding: 22px 18px 14px;
   }
   .note-tab__paper { font-size: 1rem; padding: 6px 18px 6px 12px; }
+
+  /* A smaller stamp; the handwritten line goes under it, right-aligned */
+  .stamp { width: 60px; padding: 4px; }
+  .stamp__frame { padding: 7px 2px 3px; }
+  .stamp__place { font-size: 0.625rem; }
+  .stamp__send { font-size: 0.75rem; }
+  .postcard__line {
+    left: auto;
+    right: 0;
+    top: calc(100% + 10px);
+    translate: none;
+    font-size: 0.8125rem;
+  }
 
   .note__date { font-size: 0.8125rem; }
   .note__title { margin-top: 2px; font-size: 1rem; line-height: 1.5; }
