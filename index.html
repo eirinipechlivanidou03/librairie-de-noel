@@ -66,27 +66,54 @@
     <p class="counter">day <span id="dayNum">1</span> of <span id="dayTotal">21</span></p>
   </header>
 
-  <footer class="hud hud--bottom">
-    <!-- Phones only: a quiet line saying the room can be panned -->
-    <p class="hint" id="hint" hidden>
-      <span aria-hidden="true">←</span> swipe to look around <span aria-hidden="true">→</span>
-    </p>
-    <p class="date">
-      <span id="date">Saturday 5 December</span><span class="preview" id="previewTag" hidden> · preview</span>
-    </p>
-    <p class="until" id="until">20 nights until Christmas</p>
-    <ol class="dots" id="dots" aria-label="Countdown progress"></ol>
+  <!-- Phones only: a quiet line saying the room can be panned -->
+  <p class="hint" id="hint" hidden>
+    <span aria-hidden="true">←</span> swipe to look around <span aria-hidden="true">→</span>
+  </p>
+
+  <!-- ============ THE ÉPHÉMÉRIDE (tear-off day calendar), bottom left ============ -->
+  <footer class="calendar">
+    <!-- What the calendar says, as one sentence for screen readers -->
+    <p class="visually-hidden" id="dateText">Saturday 5 December, day 1 of 21, 20 nights until Christmas</p>
+
+    <!-- The paper pad is decoration for sighted visitors, so it's hidden from screen readers -->
+    <div class="pad" id="pad" data-under="3" aria-hidden="true">
+      <span class="pad__under pad__under--3"></span>
+      <span class="pad__under pad__under--2"></span>
+      <span class="pad__under pad__under--1"></span>
+      <div class="sheet" id="sheetToday">
+        <span class="sheet__weekday">samedi</span>
+        <span class="sheet__day">5</span>
+        <span class="sheet__month">décembre</span>
+      </div>
+      <!-- Yesterday's sheet: only shown for the tear-off moment -->
+      <div class="sheet sheet--torn" id="sheetTorn" hidden>
+        <span class="sheet__weekday"></span>
+        <span class="sheet__day"></span>
+        <span class="sheet__month"></span>
+      </div>
+      <span class="pad__binding"></span>
+    </div>
+
+    <div class="calendar__side">
+      <p class="encore" id="encore" aria-hidden="true">encore 20 nuits…</p>
+      <p class="preview" id="previewTag" hidden>preview</p>
+    </div>
   </footer>
 
-  <!-- Today's note from the bookseller.
-       <dialog> gives us focus handling and the Esc key for free. -->
-  <dialog class="note" id="card" aria-labelledby="cardTitle">
-    <button class="note__close" id="cardClose" type="button">close</button>
-    <p class="note__date" id="cardEyebrow"></p>
-    <h2 class="note__title" id="cardTitle"></h2>
-    <p class="note__text" id="cardText"></p>
-    <p class="note__next" id="cardNext"></p>
-  </dialog>
+  <!-- ============ TODAY'S NOTE FROM THE BOOKSELLER ============
+       Always on screen (not a modal). role="note" + a label tells screen readers what it is.
+       tabindex="-1" lets the sparkle send keyboard focus here. -->
+  <aside class="note" id="note" role="note" aria-labelledby="noteTitle" tabindex="-1">
+    <button class="note__close" id="noteClose" type="button" aria-label="Fold today’s note away">close</button>
+    <p class="note__date" id="noteDate"></p>
+    <h2 class="note__title" id="noteTitle"></h2>
+    <p class="note__text" id="noteText"></p>
+    <p class="note__next" id="noteNext"></p>
+  </aside>
+
+  <!-- The folded note: a small paper tab in the corner that opens it again -->
+  <button class="note-tab" id="noteTab" type="button" hidden><span class="note-tab__paper">today’s note</span></button>
 
   <noscript><p class="noscript">This little bookshop needs JavaScript to light its lamps.</p></noscript>
 </body>

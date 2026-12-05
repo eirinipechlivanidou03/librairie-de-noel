@@ -1,17 +1,16 @@
 /* =========================================================
    Librairie de Noël · script.js
-   1. Settings         5. Interface (date, counter, dots)
-   2. Scene data       6. Sparkle + card
-   3. Day schedule     7. Panorama on phones
-   4. Which day?       8. Snow
-                       9. Start
+   1. Settings         6. Tear-off calendar
+   2. Scene data       7. Sparkle + note
+   3. Day schedule     8. Panorama on phones
+   4. Which day?       9. Snow
+   5. Interface       10. Start
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
 
 const START = { year: 2026, month: 12, day: 5 };   // Day 1 = 5 December 2026 (local time)
 const TOTAL_DAYS = 21;                             // 5 → 25 December
-const SEEN_KEY = 'librairie-de-noel:seen';         // remembers which cards you've opened
 const HINT_KEY = 'librairie-de-noel:swiped';       // remembers that you've already swiped
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,7 +57,7 @@ const LAYERS = {
    - title / text: what the card says                                   */
 
 const DAYS = [
-  { day: 1,  layer: null,           spot: { x: 47.4, y: 37 },
+  { day: 1,  layer: null,           spot: { x: 50.45, y: 41.2 },   // on the window's dark cross-bar, so it doesn't vanish in the snow
     title: 'The snow has started',
     text: 'Over the rooftops of Paris the first flakes are drifting past the window. The shop is still empty, but every evening until Christmas something new will find its way inside.' },
   { day: 2,  layer: 'corner',       spot: { x: 71, y: 70 },
@@ -218,69 +217,121 @@ function buildInterface(currentDay, isPreview) {
   document.getElementById('dayNum').textContent = currentDay;
   document.getElementById('dayTotal').textContent = TOTAL_DAYS;
   document.getElementById('previewTag').hidden = !isPreview;
-  document.getElementById('date').textContent = formatDate(dateOfDay(currentDay));
-
-  // "20 nights until Christmas" (Christmas Day is the last day)
-  const nights = TOTAL_DAYS - currentDay;
-  document.getElementById('until').textContent =
-    nights === 0 ? 'Joyeux Noël' :
-    nights === 1 ? '1 night until Christmas' :
-    `${nights} nights until Christmas`;
-
-  // The 21 dots
-  const dots = document.getElementById('dots');
-  for (let n = 1; n <= TOTAL_DAYS; n++) {
-    const li = document.createElement('li');
-    const state = n < currentDay ? 'past' : n === currentDay ? 'today' : 'future';
-    li.className = `dot dot--${state}`;
-    if (state === 'today') li.setAttribute('aria-current', 'date');
-    li.innerHTML = `<span class="visually-hidden">Day ${n}${state === 'today' ? ', today' : ''}</span>`;
-    dots.appendChild(li);
-  }
-
   document.title = `Day ${currentDay} · Librairie de Noël`;
 }
 
 
-/* ---------- 6. Sparkle + card ---------- */
+/* ---------- 6. The éphéméride (tear-off day calendar) ----------
+   A little paper pad: one sheet per day. The pad gets thinner as December
+   passes, and on a new day yesterday's sheet tears off and falls.        */
 
-function setupSparkle(currentDay) {
+const TORN_KEY = 'librairie-de-noel:last-sheet';   // the last day whose sheet was shown
+
+// Fill one sheet with a day: "samedi / 5 / décembre"
+function fillSheet(sheet, day) {
+  const date = dateOfDay(day);
+  sheet.querySelector('.sheet__weekday').textContent =
+    date.toLocaleDateString('fr-FR', { weekday: 'long' });
+  sheet.querySelector('.sheet__day').textContent = date.getDate();
+  sheet.querySelector('.sheet__month').textContent =
+    date.toLocaleDateString('fr-FR', { month: 'long' });
+}
+
+function buildCalendar(currentDay) {
+  const pad = document.getElementById('pad');
+  const today = document.getElementById('sheetToday');
+  const torn = document.getElementById('sheetTorn');
+  const nights = TOTAL_DAYS - currentDay;
+
+  fillSheet(today, currentDay);
+
+  // Sheets left underneath: 3 → 2 → 1 → 0, so the pad visibly thins out
+  pad.dataset.under = nights >= 14 ? 3 : nights >= 7 ? 2 : nights >= 1 ? 1 : 0;
+
+  // Handwritten countdown next to the pad
+  document.getElementById('encore').textContent =
+    nights === 0 ? 'joyeux Noël' :
+    nights === 1 ? 'encore 1 nuit…' :
+    `encore ${nights} nuits…`;
+
+  // One full sentence for screen readers (the pad itself is aria-hidden)
+  document.getElementById('dateText').textContent =
+    `${formatDate(dateOfDay(currentDay))}, day ${currentDay} of ${TOTAL_DAYS}, ` +
+    (nights === 0 ? 'Christmas Day' : `${nights} night${nights === 1 ? '' : 's'} until Christmas`);
+
+  // Tear yesterday's sheet off — only when the day has moved forward since the last visit.
+  // (A ?day= preview counts too, but only if it's a later day than the one you saw last.)
+  let lastShown = null;
+  try { lastShown = parseInt(localStorage.getItem(TORN_KEY), 10); } catch { /* ignore */ }
+  try { localStorage.setItem(TORN_KEY, String(currentDay)); } catch { /* ignore */ }
+
+  if (!reduceMotion && Number.isInteger(lastShown) && lastShown < currentDay) {
+    fillSheet(torn, currentDay - 1);
+    torn.hidden = false;
+    torn.classList.add('is-tearing');     // the CSS animation starts after the intro
+    torn.addEventListener('animationend', () => { torn.hidden = true; }, { once: true });
+  }
+}
+
+
+/* ---------- 7. Sparkle + the bookseller's note ----------
+   The note is on screen by itself. "close" folds it into a small paper tab;
+   the tab or the sparkle opens it again. The folded state is kept per day. */
+
+const FOLDED_KEY = 'librairie-de-noel:folded';      // days whose note was folded away
+
+function setupNote(currentDay) {
   const entry = DAYS[currentDay - 1];
   const sparkle = document.getElementById('sparkle');
-  const card = document.getElementById('card');
+  const note = document.getElementById('note');
+  const tab = document.getElementById('noteTab');
+  const close = document.getElementById('noteClose');
 
   // Put the sparkle on today's new thing
   sparkle.style.setProperty('--x', entry.spot.x + '%');
   sparkle.style.setProperty('--y', entry.spot.y + '%');
   document.getElementById('sparkleLabel').textContent = `Open today’s note: ${entry.title}`;
   sparkle.hidden = false;
-  if (getSeen().includes(currentDay)) sparkle.classList.add('is-seen');
 
   // Fill the note: handwritten date + title, then the printed text
-  document.getElementById('cardEyebrow').textContent = formatDateFrench(dateOfDay(currentDay));
-  document.getElementById('cardTitle').textContent = withFullStop(entry.title);
-  document.getElementById('cardText').textContent = entry.text;
+  document.getElementById('noteDate').textContent = formatDateFrench(dateOfDay(currentDay));
+  document.getElementById('noteTitle').textContent = withFullStop(entry.title);
+  document.getElementById('noteText').textContent = entry.text;
   const next = DAYS[currentDay];   // tomorrow's entry (undefined on the last day)
-  document.getElementById('cardNext').textContent = next
+  document.getElementById('noteNext').textContent = next
     ? `Tomorrow: ${next.day === TOTAL_DAYS ? next.title : lowerFirst(next.title)}.`
     : '';
 
-  // Open / close
-  sparkle.addEventListener('click', () => {
-    card.showModal();               // modal: traps focus, Esc closes it
-    markSeen(currentDay);
-    sparkle.classList.add('is-seen');
-  });
-  document.getElementById('cardClose').addEventListener('click', () => card.close());
+  function fold() {
+    note.classList.add('is-folded');
+    tab.hidden = false;
+    tab.focus({ preventScroll: true });     // keep keyboard users where the note was
+    setFolded(currentDay, true);
+  }
+  function unfold() {
+    note.classList.remove('is-folded', 'is-entering');
+    tab.hidden = true;
+    note.focus({ preventScroll: true });
+    setFolded(currentDay, false);
+  }
 
-  // Clicking on the dimmed area outside the card closes it too
-  card.addEventListener('click', event => {
-    if (event.target === card) {
-      const r = card.getBoundingClientRect();
-      const inside = event.clientX >= r.left && event.clientX <= r.right &&
-                     event.clientY >= r.top && event.clientY <= r.bottom;
-      if (!inside) card.close();
-    }
+  // Start folded if you folded today's note before; otherwise it arrives after the intro
+  if (getFolded().includes(currentDay)) {
+    note.classList.add('is-folded');
+    tab.hidden = false;
+  } else {
+    note.classList.add('is-entering');
+  }
+
+  close.addEventListener('click', fold);
+  tab.addEventListener('click', unfold);
+  sparkle.addEventListener('click', () => {
+    if (note.classList.contains('is-folded')) unfold();
+    else note.focus({ preventScroll: true });
+  });
+  // Esc while the note has focus folds it, like closing a dialog
+  note.addEventListener('keydown', event => {
+    if (event.key === 'Escape') fold();
   });
 }
 
@@ -294,19 +345,20 @@ function lowerFirst(text) {
 }
 
 // localStorage can be blocked (private mode), so every access is wrapped in try/catch
-function getSeen() {
-  try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; }
+function getFolded() {
+  try { return JSON.parse(localStorage.getItem(FOLDED_KEY)) || []; }
   catch { return []; }
 }
-function markSeen(day) {
+function setFolded(day, folded) {
   try {
-    const seen = getSeen();
-    if (!seen.includes(day)) localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, day]));
+    const days = getFolded().filter(d => d !== day);
+    if (folded) days.push(day);
+    localStorage.setItem(FOLDED_KEY, JSON.stringify(days));
   } catch { /* nothing to do */ }
 }
 
 
-/* ---------- 7. Panorama on phones ----------
+/* ---------- 8. Panorama on phones ----------
    On a portrait screen the room is wider than the screen. The stage is a
    normal horizontal scroll area, so swiping just works. We only:
    a) open it centred on the window, b) keep that spot on resize,
@@ -373,7 +425,7 @@ function setupPanorama() {
 }
 
 
-/* ---------- 8. Snow ----------
+/* ---------- 9. Snow ----------
    Each flake has a depth "z" from 0 (far) to 1 (near).
    Far flakes: small, faint, slow. Near flakes: bigger, brighter, faster.
    Every flake also sways left-right on its own sine wave.            */
@@ -461,7 +513,7 @@ function setupSnow(isNew) {
 }
 
 
-/* ---------- 9. Start ---------- */
+/* ---------- 10. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
 
@@ -469,5 +521,6 @@ GLOWS.forEach(addGlow);
 buildLayers(currentDay);
 buildInterface(currentDay, isPreview);
 setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
-setupSparkle(currentDay);
+buildCalendar(currentDay);
+setupNote(currentDay);
 setupPanorama();

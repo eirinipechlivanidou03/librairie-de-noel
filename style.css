@@ -1,9 +1,10 @@
 /* =========================================================
    Librairie de Noël · style.css
-   1. Tokens       5. Snow, glows, sparkle
-   2. Base         6. Interface (HUD)
-   3. Stage/scene  7. The bookseller's note
-   4. Layers       8. Intro + reduced motion
+   1. Tokens       6. Title + counter
+   2. Base         7. Tear-off calendar
+   3. Stage/scene  8. The bookseller's note
+   4. Layers       9. Phones
+   5. Snow, glows, sparkle   10. Intro + reduced motion
    ========================================================= */
 
 /* ---------- 1. Tokens: every colour, font and timing lives here ---------- */
@@ -30,6 +31,10 @@
   --ink-70: rgb(43 34 48 / 0.7);
   --tape: rgb(217 203 176 / 0.85);       /* #d9cbb0 at 85% */
   --paper-shadow: rgb(8 4 10 / 0.45);
+  --paper-under: color-mix(in srgb, var(--paper) 88%, var(--ink));   /* sheets lower in the pad */
+  --paper-ear: color-mix(in srgb, var(--paper) 78%, var(--ink));     /* the folded corner of the tab */
+  --ink-30: rgb(43 34 48 / 0.3);
+  --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
 
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-hand: "Homemade Apple", "Bradley Hand", cursive;
@@ -203,14 +208,14 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   50%      { opacity: 1;   transform: scale(1.05); }
 }
 
-/* The sparkle: a 48px button (easy to tap) with a small cream star,
-   a soft halo and a ripple ring */
+/* The sparkle: a 56px button (easy to tap) with a cream star on a warm core
+   and a soft pulsing ring. A hairline dark edge keeps it readable over snow. */
 .sparkle {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   translate: -50% -50%;
   display: grid;
   place-items: center;
@@ -220,7 +225,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   background: none;
   color: var(--cream);
   cursor: pointer;
-  animation: sparkle-in 0.8s var(--ease) 1.4s both;
+  animation: sparkle-in 0.8s var(--ease) 1.2s backwards;
 }
 .sparkle[hidden] { display: none; }
 
@@ -231,54 +236,57 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   border-radius: 50%;
   pointer-events: none;
 }
-/* soft halo: a tiny dot with a wide, soft shadow */
+/* warm core: a small cream disc with a wide, soft warm shadow */
 .sparkle::before {
   inset: 20px;
-  box-shadow: 0 0 14px 8px var(--lamp-core);
+  background: var(--cream);
+  box-shadow:
+    0 0 0 1px var(--ink-30),
+    0 0 16px 9px var(--lamp-core);
   animation: glow-pulse 2.6s ease-in-out infinite;
 }
-/* thin ring that grows and fades, like a ripple */
+/* soft ring that grows and fades, like a ripple */
 .sparkle::after {
-  inset: 6px;
-  border: 1px solid var(--cream-70);
+  inset: 10px;
+  border: 1.5px solid var(--cream);
+  box-shadow: 0 0 0 1px var(--ink-30);
   animation: ring 2.6s var(--ease) infinite;
 }
 
 .sparkle svg {
   position: relative;
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
+  width: 26px;
+  height: 26px;
+  fill: var(--cream);
+  stroke: var(--ink-30);
+  stroke-width: 0.6;
   animation: twinkle 3.4s ease-in-out infinite;
   transition: scale 0.25s var(--ease);
 }
-.sparkle:hover svg { scale: 1.25; }
+.sparkle:hover svg { scale: 1.2; }
 .sparkle:active svg { scale: 0.9; }
 .sparkle:focus-visible {
-  outline: 1px solid var(--cream);
-  outline-offset: 2px;
+  outline: 1.5px solid var(--cream);
+  outline-offset: 0;
 }
-
-/* Once you've read today's note, the sparkle calms down but stays findable */
-.sparkle.is-seen::after { animation-duration: 5s; opacity: 0.5; }
 
 @keyframes sparkle-in {
   from { opacity: 0; transform: scale(0.4); }
 }
 @keyframes ring {
-  0%   { transform: scale(0.5); opacity: 0.8; }
-  100% { transform: scale(1.9); opacity: 0; }
+  0%   { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
 }
 @keyframes glow-pulse {
-  0%, 100% { opacity: 0.6; transform: scale(0.9); }
-  50%      { opacity: 1;   transform: scale(1.15); }
+  0%, 100% { transform: scale(0.85); }
+  50%      { transform: scale(1.15); }
 }
 @keyframes twinkle {
-  0%, 100% { transform: scale(0.9) rotate(0deg); }
-  50%      { transform: scale(1.08) rotate(45deg); }
+  0%, 100% { transform: scale(0.92) rotate(0deg); }
+  50%      { transform: scale(1.06) rotate(45deg); }
 }
 
-/* ---------- 6. Interface (HUD) ---------- */
+/* ---------- 6. Interface: title + counter (top) ---------- */
 
 /* Readability: a soft dark shade along the top and bottom edges.
    Two inset shadows (no gradient, no blur filter) do the job. */
@@ -296,7 +304,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   left: 0;
   right: 0;
   padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
-  pointer-events: none;       /* clicks go through to the scene… */
+  pointer-events: none;       /* clicks go through to the scene */
   text-shadow: 0 1px 10px var(--shade);
 }
 
@@ -324,43 +332,18 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   font-variant-numeric: lining-nums;
 }
 
-.hud--bottom {
-  bottom: 0;
-  padding-bottom: var(--edge-bottom);
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-
-.date {
-  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);      /* 20px → 24px */
-  line-height: 1.15;
-}
-.preview {
-  font-style: italic;
-  font-size: 0.75em;
-  color: var(--cream-70);
-}
-.preview[hidden] { display: none; }
-
-.until {
-  margin-top: 2px;
-  font-style: italic;
-  font-size: 1rem;
-  color: var(--cream-70);
-}
-
-/* Phones only: one quiet line above the date. Positioned absolutely, so when it
-   disappears the date doesn't jump. */
+/* Phones only: one quiet line under the title bar, away from the paper objects */
 .hint {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
-  bottom: 100%;
-  margin-bottom: 6px;
+  top: calc(var(--edge-top) + 40px);
+  text-align: center;
   font-style: italic;
   font-size: 0.9375rem;
   color: var(--cream-70);
+  text-shadow: 0 1px 10px var(--shade);
+  pointer-events: none;
   transition: opacity 0.6s var(--ease);
   /* "backwards" (not "both"): after the fade-in the animation lets go,
      so the .is-gone transition below can fade it out again */
@@ -369,37 +352,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .hint[hidden] { display: none; }
 .hint.is-gone { opacity: 0; }
 
-/* 21 small dots: past = solid cream, today = bright with a warm halo, future = hollow */
-.dots {
-  list-style: none;
-  padding: 0;
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  border: 1px solid var(--cream-30);
-}
-.dot--past {
-  background: var(--cream-70);
-  border-color: transparent;
-}
-.dot--today {
-  width: 9px;
-  height: 9px;
-  background: var(--cream);
-  border-color: var(--cream);
-  box-shadow: 0 0 10px 2px var(--lamp-core);
-  animation: today 2.8s ease-in-out infinite;
-}
-@keyframes today {
-  50% { transform: scale(1.18); }
-}
-
 .noscript {
   position: fixed;
   inset: auto 0 40% 0;
@@ -407,25 +359,171 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   font-size: 1.5rem;
 }
 
-/* ---------- 7. The bookseller's note ---------- */
+/* ---------- 7. The éphéméride (tear-off day calendar), bottom left ---------- */
+
+.calendar {
+  --pad-w: 104px;
+  --day-size: 3.5rem;            /* 56px */
+  --small-size: 0.9375rem;       /* 15px */
+  position: fixed;
+  left: max(var(--edge), env(safe-area-inset-left));
+  bottom: var(--edge-bottom);
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.pad {
+  position: relative;
+  width: var(--pad-w);
+  padding-top: 9px;              /* room for the binding strip */
+  rotate: -1.5deg;
+}
+
+/* The dark-red binding the sheets are glued into */
+.pad__binding {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: -3px;
+  right: -3px;
+  height: 13px;
+  background: var(--binding);
+  box-shadow: 0 1px 2px var(--paper-shadow);
+}
+
+/* One sheet. Instrument Serif: italic weekday, big number, month. */
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: 12px 8px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1;
+  box-shadow: 0 1px 1px var(--paper-shadow);
+}
+.sheet[hidden] { display: none; }
+.sheet__weekday {
+  font-style: italic;
+  font-size: var(--small-size);
+}
+.sheet__day {
+  margin-block: 2px 4px;
+  font-size: var(--day-size);
+  line-height: 0.9;
+  font-variant-numeric: lining-nums;
+}
+.sheet__month { font-size: var(--small-size); }
+
+/* The sheets still underneath: peeking out a little lower and to the right.
+   data-under on .pad (3, 2, 1 or 0) says how many are left, so the pad thins out. */
+.pad__under {
+  position: absolute;
+  z-index: 0;
+  top: 9px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--paper-under);
+  box-shadow: 0 1px 2px var(--paper-shadow);
+}
+.pad__under--1 { translate: 1px 3px; }
+.pad__under--2 { translate: 2px 6px; rotate: 0.6deg; }
+.pad__under--3 { translate: 3px 9px; rotate: -0.4deg; }
+.pad[data-under="2"] .pad__under--3,
+.pad[data-under="1"] .pad__under--3,
+.pad[data-under="1"] .pad__under--2,
+.pad[data-under="0"] .pad__under { display: none; }
+
+/* Yesterday's sheet: sits on top of today's, then tears away from the
+   binding and falls. It hinges on its top-left corner, so it swings out first. */
+.sheet--torn {
+  position: absolute;
+  z-index: 2;
+  top: 9px;
+  left: 0;
+  right: 0;
+  transform-origin: 0 0;
+}
+.sheet--torn.is-tearing {
+  animation: tear 0.9s cubic-bezier(0.55, 0, 0.75, 0.4) 1.3s both;
+}
+@keyframes tear {
+  0%   { transform: none; opacity: 1; }
+  22%  { transform: rotate(7deg); opacity: 1; }
+  100% { transform: translate(30px, 170px) rotate(42deg); opacity: 0; }
+}
+
+/* Handwritten, in cream, next to the pad */
+.calendar__side {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+.encore {
+  font-family: var(--font-hand);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--cream);
+  rotate: -4deg;
+  transform-origin: 0 100%;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px var(--shade);
+}
+.preview {
+  font-style: italic;
+  font-size: 0.875rem;
+  color: var(--cream-70);
+  text-shadow: 0 1px 10px var(--shade);
+}
+.preview[hidden] { display: none; }
+
+/* ---------- 8. The bookseller's note, pinned bottom right ---------- */
 
 /* A small piece of paper, slightly crooked, held by a strip of tape.
-   <dialog> is centred by default; we nudge it lower so the window stays visible. */
+   It's part of the page (not a modal): the room stays usable behind it. */
 .note {
-  margin: auto auto calc(var(--edge-bottom) + 96px);
-  width: min(360px, calc(100% - 48px));
-  max-height: none;
-  overflow: visible;              /* let the tape stick out above the paper */
-  padding: 30px 28px 22px;
-  border: 0;
-  border-radius: 0;
+  position: fixed;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: var(--edge-bottom);
+  width: 340px;
+  padding: 30px 26px 22px;
   background: var(--paper);
   color: var(--ink);
   rotate: 2deg;
+  transform-origin: 100% 100%;    /* it folds towards its bottom-right corner */
+  outline: none;
   /* a paper shadow: one tight contact line + one soft cast shadow */
   box-shadow:
     0 1px 1px var(--paper-shadow),
     0 14px 28px -10px var(--paper-shadow);
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.45s var(--ease),
+    visibility 0s;
+}
+.note:focus-visible { outline: 1px solid var(--ink-70); outline-offset: -6px; }
+
+/* It arrives once the room has lit up (1.2s). "backwards" = only holds the
+   start state during the delay, so it never fights the fold transition. */
+.note.is-entering { animation: note-in 0.7s var(--ease) 1.2s backwards; }
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Folded away: shrinks into the corner where the tab appears */
+.note.is-folded {
+  opacity: 0;
+  transform: scale(0.25) rotate(8deg);
+  visibility: hidden;             /* also takes it out of the Tab order */
+  pointer-events: none;
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.45s var(--ease),
+    visibility 0s 0.45s;
 }
 
 /* The tape: a pseudo-element, so there's no extra markup */
@@ -441,16 +539,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   background: var(--tape);
 }
 
-.note[open] { animation: note-in 0.5s var(--ease) both; }
-.note::backdrop {
-  background: var(--dim);
-  animation: fade-in 0.4s var(--ease) both;
-}
-/* The note drops in a little; the 2deg tilt stays (it's set with "rotate", not animated) */
-@keyframes note-in {
-  from { opacity: 0; transform: translateY(14px); }
-}
-
 /* Handwriting: the date and the title */
 .note__date {
   font-family: var(--font-hand);
@@ -463,7 +551,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   font-family: var(--font-hand);
   font-size: 1.3125rem;
   line-height: 1.55;              /* Homemade Apple has tall loops: give it room */
-  color: var(--ink);
   text-wrap: balance;
 }
 
@@ -492,7 +579,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   height: 44px;
   padding: 0 6px;
   border: 0;
-  border-radius: 0;
   background: none;
   font-family: var(--font-serif);
   font-style: italic;
@@ -512,16 +598,89 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   outline-offset: -8px;
 }
 
-/* ---------- 8. Intro + reduced motion ---------- */
+/* The folded note: a little paper tab with a dog-eared corner.
+   The shadow sits on the button and the clipped paper on the span inside,
+   so the clip doesn't cut the shadow off. */
+.note-tab {
+  position: fixed;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: var(--edge-bottom);
+  padding: 0;
+  border: 0;
+  background: none;
+  rotate: -2deg;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 8px var(--paper-shadow));
+  animation: fade-in 0.4s var(--ease) both;
+  transition: translate 0.25s var(--ease);
+}
+.note-tab[hidden] { display: none; }
+.note-tab:hover { translate: 0 -3px; }
+.note-tab:focus-visible { outline: 1px solid var(--cream); outline-offset: 4px; }
+
+.note-tab__paper {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 22px 8px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.0625rem;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+/* the folded-over corner */
+.note-tab::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--paper-ear);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+/* ---------- 9. Phones (up to 639px) ---------- */
+@media (max-width: 639px) {
+  .calendar {
+    --pad-w: 78px;
+    --day-size: 2.625rem;        /* 42px */
+    --small-size: 0.8125rem;     /* 13px */
+    gap: 10px;
+  }
+  .encore { font-size: 0.875rem; }
+
+  /* The note sits centred, above the calendar, never on top of it */
+  .note {
+    left: 0;
+    right: 0;
+    bottom: calc(var(--edge-bottom) + 132px);
+    width: min(320px, calc(100% - 40px));
+    margin-inline: auto;
+    padding: 26px 20px 18px;
+    transform-origin: 85% 100%;
+  }
+  /* The folded tab waits where the note's corner was, clear of the calendar */
+  .note-tab { bottom: calc(var(--edge-bottom) + 132px); }
+
+  .note__title { font-size: 1.125rem; }
+  .note__text { font-size: 1.0625rem; }
+}
+
+/* ---------- 10. Intro + reduced motion ---------- */
 
 /* The room is there immediately: it just warms up from 70% to full brightness,
    and the interface fades in at the same time. No delay, no black screen. */
 .scene__inner { animation: light-up 1.2s var(--ease) both; }
 @keyframes light-up { from { filter: brightness(0.7); } }
 
-.hud { animation: fade-in 1.2s var(--ease) both; }
+.hud,
+.calendar { animation: fade-in 1.2s var(--ease) both; }
 
-/* People who ask their system for less motion get a still, calm scene */
+/* People who ask their system for less motion get a still, calm scene:
+   no fades, no pulsing, no tearing (script.js also skips the torn sheet). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
