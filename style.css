@@ -2,23 +2,37 @@
    Librairie de Noël · style.css
    1. Tokens       5. Snow, glows, sparkle
    2. Base         6. Interface (HUD)
-   3. Stage/scene  7. Card + hint
+   3. Stage/scene  7. The bookseller's note
    4. Layers       8. Intro + reduced motion
    ========================================================= */
 
 /* ---------- 1. Tokens: every colour, font and timing lives here ---------- */
 :root {
-  --plum: #1a1220;          /* night plum: background, card */
-  --plum-90: rgb(26 18 32 / 0.9);
-  --gold: #e2bb74;          /* gold: details, past days, sparkle */
-  --gold-40: rgb(226 187 116 / 0.4);
-  --gold-15: rgb(226 187 116 / 0.15);
-  --cream: #f4ead8;         /* cream: text */
+  /* Night */
+  --plum: #1a1220;                       /* page background */
+  --shade: rgb(14 9 18 / 0.8);           /* dark edge shade behind the interface */
+  --dim: rgb(12 8 16 / 0.4);             /* the room behind an open note */
+
+  /* Interface text: cream only, never gold */
+  --cream: #f4ead8;
   --cream-70: rgb(244 234 216 / 0.7);
   --cream-30: rgb(244 234 216 / 0.3);
 
-  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
-  --font-ui: "Jost", "Futura", system-ui, sans-serif;
+  /* Lamp light: the only place gold lives */
+  --gold: #e2bb74;
+  --lamp-core: rgb(255 205 140 / 0.55);
+  --lamp-mid: rgb(255 170 90 / 0.22);
+  --lamp-edge: rgb(255 150 70 / 0.06);
+
+  /* The bookseller's note */
+  --paper: #f3ead6;
+  --ink: #2b2230;
+  --ink-70: rgb(43 34 48 / 0.7);
+  --tape: rgb(217 203 176 / 0.85);       /* #d9cbb0 at 85% */
+  --paper-shadow: rgb(8 4 10 / 0.45);
+
+  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-hand: "Homemade Apple", "Bradley Hand", cursive;
 
   /* One easing for the whole site: fast start, very soft landing */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -45,12 +59,12 @@ body {
   overscroll-behavior: none;     /* no rubber-band bounce on phones */
   background: var(--plum);
   color: var(--cream);
-  font-family: var(--font-ui);
+  font-family: var(--font-serif);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, p, ol { margin: 0; }
+h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 .visually-hidden {
   position: absolute;
@@ -75,7 +89,7 @@ h1, h2, p, ol { margin: 0; }
   outline: none;
 }
 .stage::-webkit-scrollbar { display: none; }   /* hide the scrollbar (Chrome, Safari) */
-.stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gold-40); }
+.stage:focus-visible { box-shadow: inset 0 0 0 2px var(--cream-30); }
 
 /* "Cover" in pure CSS: take whichever is bigger, the screen width or the
    width the room needs to fill the screen height. Height follows the ratio.
@@ -91,11 +105,9 @@ h1, h2, p, ol { margin: 0; }
   overflow: hidden;
 }
 
-/* A wrapper so the intro zoom can scale the room without changing the scroll width */
 .scene__inner {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 40%;
 }
 
 .scene__base {
@@ -108,12 +120,12 @@ h1, h2, p, ol { margin: 0; }
   -webkit-user-drag: none;
 }
 
-/* Darker corners: pulls the eye to the window and helps the text read */
+/* Darker corners, made with a big soft inset shadow (no gradient) */
 .scene__vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgb(12 8 16 / 0.55) 100%);
+  box-shadow: inset 0 0 18vmax 4vmax rgb(12 8 16 / 0.45);
 }
 
 /* ---------- 4. Object layers ---------- */
@@ -128,23 +140,23 @@ h1, h2, p, ol { margin: 0; }
   pointer-events: none;
 }
 
-/* Today's object: arrives through a soft blur and a golden glow, then settles. */
+/* Today's object: arrives through a soft blur and a warm glow, then settles. */
 .layer.is-new {
-  animation: arrive 2.8s var(--ease) 1.4s both;
+  animation: arrive 2.6s var(--ease) 0.6s both;
 }
 
 @keyframes arrive {
   0% {
     opacity: 0;
-    filter: blur(14px) brightness(1.7) drop-shadow(0 0 28px rgb(226 187 116 / 0.9));
+    filter: blur(14px) brightness(1.7) drop-shadow(0 0 28px var(--gold));
   }
   55% {
     opacity: 1;
-    filter: blur(2px) brightness(1.2) drop-shadow(0 0 18px rgb(226 187 116 / 0.55));
+    filter: blur(2px) brightness(1.2) drop-shadow(0 0 18px var(--lamp-core));
   }
   100% {
     opacity: 1;
-    filter: blur(0) brightness(1) drop-shadow(0 0 0 rgb(226 187 116 / 0));
+    filter: blur(0) brightness(1) drop-shadow(0 0 0 transparent);
   }
 }
 
@@ -163,11 +175,12 @@ h1, h2, p, ol { margin: 0; }
 }
 
 /* On Day 1 the snow is the "new thing", so it fades in like an object */
-.snow.is-new { animation: fade-in 3.2s var(--ease) 1.2s both; }
+.snow.is-new { animation: fade-in 2.4s var(--ease) 0.4s both; }
 
 @keyframes fade-in { from { opacity: 0; } }
 
-/* Warm lamp light. "screen" blending only ever brightens, like real light. */
+/* Warm lamp light. "screen" blending only ever brightens, like real light.
+   (A radial gradient is the shape of light itself, so it stays here.) */
 .glow {
   position: absolute;
   width: var(--size, 9%);
@@ -175,9 +188,9 @@ h1, h2, p, ol { margin: 0; }
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(circle,
-    rgb(255 205 140 / 0.55) 0%,
-    rgb(255 170 90 / 0.22) 30%,
-    rgb(255 150 70 / 0.06) 55%,
+    var(--lamp-core) 0%,
+    var(--lamp-mid) 30%,
+    var(--lamp-edge) 55%,
     transparent 70%);
   mix-blend-mode: screen;
   pointer-events: none;
@@ -190,7 +203,8 @@ h1, h2, p, ol { margin: 0; }
   50%      { opacity: 1;   transform: scale(1.05); }
 }
 
-/* The sparkle: a 48px button (easy to tap) with a small star and a pulsing halo */
+/* The sparkle: a 48px button (easy to tap) with a small cream star,
+   a soft halo and a ripple ring */
 .sparkle {
   position: absolute;
   left: var(--x);
@@ -204,9 +218,9 @@ h1, h2, p, ol { margin: 0; }
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--gold);
+  color: var(--cream);
   cursor: pointer;
-  animation: sparkle-in 1s var(--ease) 3s both;
+  animation: sparkle-in 0.8s var(--ease) 1.4s both;
 }
 .sparkle[hidden] { display: none; }
 
@@ -214,18 +228,19 @@ h1, h2, p, ol { margin: 0; }
 .sparkle::after {
   content: "";
   position: absolute;
-  inset: 6px;
   border-radius: 50%;
   pointer-events: none;
 }
-/* soft inner glow */
+/* soft halo: a tiny dot with a wide, soft shadow */
 .sparkle::before {
-  background: radial-gradient(circle, rgb(255 226 170 / 0.55), transparent 65%);
+  inset: 20px;
+  box-shadow: 0 0 14px 8px var(--lamp-core);
   animation: glow-pulse 2.6s ease-in-out infinite;
 }
 /* thin ring that grows and fades, like a ripple */
 .sparkle::after {
-  border: 1px solid var(--gold);
+  inset: 6px;
+  border: 1px solid var(--cream-70);
   animation: ring 2.6s var(--ease) infinite;
 }
 
@@ -234,18 +249,17 @@ h1, h2, p, ol { margin: 0; }
   width: 20px;
   height: 20px;
   fill: currentColor;
-  filter: drop-shadow(0 0 6px rgb(255 214 150 / 0.9));
   animation: twinkle 3.4s ease-in-out infinite;
   transition: scale 0.25s var(--ease);
 }
 .sparkle:hover svg { scale: 1.25; }
 .sparkle:active svg { scale: 0.9; }
 .sparkle:focus-visible {
-  outline: 1px solid var(--gold);
+  outline: 1px solid var(--cream);
   outline-offset: 2px;
 }
 
-/* Once you've read today's card, the sparkle calms down but stays findable */
+/* Once you've read today's note, the sparkle calms down but stays findable */
 .sparkle.is-seen::after { animation-duration: 5s; opacity: 0.5; }
 
 @keyframes sparkle-in {
@@ -266,22 +280,15 @@ h1, h2, p, ol { margin: 0; }
 
 /* ---------- 6. Interface (HUD) ---------- */
 
-/* Readability bands: gradients from plum to transparent, never a solid bar */
-.scrim {
+/* Readability: a soft dark shade along the top and bottom edges.
+   Two inset shadows (no gradient, no blur filter) do the job. */
+.shade {
   position: fixed;
-  left: 0;
-  right: 0;
+  inset: 0;
   pointer-events: none;
-}
-.scrim--top {
-  top: 0;
-  height: 140px;
-  background: linear-gradient(to bottom, rgb(18 12 24 / 0.7), transparent);
-}
-.scrim--bottom {
-  bottom: 0;
-  height: 190px;
-  background: linear-gradient(to top, rgb(18 12 24 / 0.82), transparent);
+  box-shadow:
+    inset 0 110px 90px -70px var(--shade),
+    inset 0 -180px 120px -90px var(--shade);
 }
 
 .hud {
@@ -290,65 +297,32 @@ h1, h2, p, ol { margin: 0; }
   right: 0;
   padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
   pointer-events: none;       /* clicks go through to the scene… */
-  text-shadow: 0 1px 12px rgb(10 6 14 / 0.6);
+  text-shadow: 0 1px 10px var(--shade);
 }
-.hud a,
-.hud button { pointer-events: auto; }   /* …except on real controls */
 
 .hud--top {
   top: 0;
   padding-top: var(--edge-top);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: baseline;      /* title and counter sit on the same text line */
   gap: 16px;
 }
 
+/* Title: "Librairie" upright, "de Noël" italic. Sentence case, no tracking. */
 .brand {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem);
-  letter-spacing: 0.01em;
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);   /* 26px phone → 34px desktop */
   line-height: 1;
-}
-.brand em {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--gold);
-}
-
-.counter {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45em;
   white-space: nowrap;
 }
-.counter__label,
-.counter__of,
-.counter__preview {
-  font-size: 0.6875rem;          /* 11px */
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--cream-70);
-}
-.counter__num {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+.brand em { font-style: italic; }
+
+.counter {
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem); /* 17px → 21px */
   line-height: 1;
-  color: var(--gold);
+  white-space: nowrap;
   font-variant-numeric: lining-nums;
 }
-.counter__preview {
-  margin-left: 0.4em;
-  padding: 3px 6px 2px;
-  border: 1px solid var(--gold-40);
-  border-radius: 2px;
-  color: var(--gold);
-  letter-spacing: 0.16em;
-}
-.counter__preview[hidden] { display: none; }
 
 .hud--bottom {
   bottom: 0;
@@ -359,25 +333,47 @@ h1, h2, p, ol { margin: 0; }
 }
 
 .date {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
-  line-height: 1.2;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);      /* 20px → 24px */
+  line-height: 1.15;
 }
+.preview {
+  font-style: italic;
+  font-size: 0.75em;
+  color: var(--cream-70);
+}
+.preview[hidden] { display: none; }
+
 .until {
-  margin-top: 6px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
+  margin-top: 2px;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--cream-70);
 }
 
-/* 21 small dots: past = gold, today = glowing, future = hollow */
+/* Phones only: one quiet line above the date. Positioned absolutely, so when it
+   disappears the date doesn't jump. */
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 6px;
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--cream-70);
+  transition: opacity 0.6s var(--ease);
+  /* "backwards" (not "both"): after the fade-in the animation lets go,
+     so the .is-gone transition below can fade it out again */
+  animation: fade-in 0.8s var(--ease) 0.6s backwards;
+}
+.hint[hidden] { display: none; }
+.hint.is-gone { opacity: 0; }
+
+/* 21 small dots: past = solid cream, today = bright with a warm halo, future = hollow */
 .dots {
   list-style: none;
   padding: 0;
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -389,181 +385,141 @@ h1, h2, p, ol { margin: 0; }
   border: 1px solid var(--cream-30);
 }
 .dot--past {
-  background: var(--gold);
-  border-color: var(--gold);
-  opacity: 0.85;
+  background: var(--cream-70);
+  border-color: transparent;
 }
 .dot--today {
   width: 9px;
   height: 9px;
-  background: #fff3d6;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-15), 0 0 12px 2px rgb(226 187 116 / 0.75);
+  background: var(--cream);
+  border-color: var(--cream);
+  box-shadow: 0 0 10px 2px var(--lamp-core);
   animation: today 2.8s ease-in-out infinite;
 }
 @keyframes today {
   50% { transform: scale(1.18); }
 }
 
-/* ---------- 7. Card + hint ---------- */
-
-.card {
-  /* <dialog> is centred by default; we push it towards the bottom so the window stays visible */
-  margin: auto auto calc(var(--edge-bottom) + 112px);
-  width: min(400px, calc(100% - 32px));
-  padding: 28px 28px 24px;
-  border: 1px solid var(--gold-40);
-  border-radius: 4px;
-  background: var(--plum-90);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: var(--cream);
-  box-shadow: 0 0 0 4px rgb(26 18 32 / 0.5);   /* a thin dark "mat" around the gold hairline */
-}
-.card[open] { animation: card-in 0.6s var(--ease) both; }
-.card::backdrop {
-  background: rgb(12 8 16 / 0.35);
-  animation: fade-in 0.5s var(--ease) both;
-}
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.98); }
-}
-
-.card__eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.card__title {
-  margin-top: 10px;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
-  line-height: 1.05;
-  text-wrap: balance;
-}
-.card__text {
-  margin-top: 12px;
-  font-size: 0.9375rem;          /* 15px */
-  line-height: 1.6;
-  color: var(--cream-70);
-  text-wrap: pretty;
-}
-.card__next {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--gold-15);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 1.0625rem;
-  color: var(--cream);
-}
-.card__next:empty { display: none; }
-.card__next span {
-  font-family: var(--font-ui);
-  font-style: normal;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-  margin-right: 8px;
-}
-
-.card__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--cream-70);
-  cursor: pointer;
-  transition: color 0.2s var(--ease), rotate 0.3s var(--ease);
-}
-.card__close svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-.card__close:hover { color: var(--gold); rotate: 90deg; }
-.card__close:focus-visible { outline: 1px solid var(--gold); outline-offset: -6px; }
-
-/* The swipe hint sits just above the date */
-.hint {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--edge-bottom) + 108px);
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 16px 8px;
-  border: 1px solid var(--gold-40);
-  border-radius: 4px;
-  background: rgb(26 18 32 / 0.72);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
-  animation: hint-in 0.8s var(--ease) 3.4s both;
-}
-.hint[hidden] { display: none; }
-.hint.is-gone { opacity: 0; transform: translateY(8px); }
-.hint svg {
-  width: 26px;
-  height: 10px;
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  animation: nudge 2.4s ease-in-out 4s infinite;
-}
-@keyframes hint-in { from { opacity: 0; transform: translateY(10px); } }
-@keyframes nudge {
-  0%, 100% { transform: translateX(0); }
-  25%      { transform: translateX(-4px); }
-  75%      { transform: translateX(4px); }
-}
-
 .noscript {
   position: fixed;
   inset: auto 0 40% 0;
   text-align: center;
-  font-family: var(--font-display);
   font-size: 1.5rem;
 }
 
-/* ---------- 8. Intro (one hero moment) + reduced motion ---------- */
+/* ---------- 7. The bookseller's note ---------- */
 
-/* The shop starts dark, then the lights "come up" while the room settles from a slight zoom */
-.night {
-  position: fixed;
-  inset: 0;
-  background: var(--plum);
-  pointer-events: none;
-  animation: night-out 2s var(--ease) 0.2s both;
+/* A small piece of paper, slightly crooked, held by a strip of tape.
+   <dialog> is centred by default; we nudge it lower so the window stays visible. */
+.note {
+  margin: auto auto calc(var(--edge-bottom) + 96px);
+  width: min(360px, calc(100% - 48px));
+  max-height: none;
+  overflow: visible;              /* let the tape stick out above the paper */
+  padding: 30px 28px 22px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  rotate: 2deg;
+  /* a paper shadow: one tight contact line + one soft cast shadow */
+  box-shadow:
+    0 1px 1px var(--paper-shadow),
+    0 14px 28px -10px var(--paper-shadow);
 }
-@keyframes night-out { to { opacity: 0; visibility: hidden; } }
 
-.scene__inner { animation: settle 3.2s var(--ease) both; }
-@keyframes settle { from { transform: scale(1.06); } }
+/* The tape: a pseudo-element, so there's no extra markup */
+.note::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 104px;
+  height: 26px;
+  translate: -50% 0;
+  rotate: -4deg;
+  background: var(--tape);
+}
 
-/* Interface items rise in one after another (--i is set in the HTML) */
-.reveal { animation: rise 0.8s var(--ease) calc(1s + var(--i, 0) * 90ms) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.note[open] { animation: note-in 0.5s var(--ease) both; }
+.note::backdrop {
+  background: var(--dim);
+  animation: fade-in 0.4s var(--ease) both;
+}
+/* The note drops in a little; the 2deg tilt stays (it's set with "rotate", not animated) */
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* Handwriting: the date and the title */
+.note__date {
+  font-family: var(--font-hand);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-70);
+}
+.note__title {
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: 1.3125rem;
+  line-height: 1.55;              /* Homemade Apple has tall loops: give it room */
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Body text: the printed serif, in italic */
+.note__text {
+  margin-top: 14px;
+  font-style: italic;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.note__next {
+  margin-top: 16px;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-70);
+}
+.note__next:empty { display: none; }
+
+/* "close": a plain text button, underlined on hover, 44px tall for fingers */
+.note__close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-70);
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+  transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
+}
+.note__close:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.note__close:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -8px;
+}
+
+/* ---------- 8. Intro + reduced motion ---------- */
+
+/* The room is there immediately: it just warms up from 70% to full brightness,
+   and the interface fades in at the same time. No delay, no black screen. */
+.scene__inner { animation: light-up 1.2s var(--ease) both; }
+@keyframes light-up { from { filter: brightness(0.7); } }
+
+.hud { animation: fade-in 1.2s var(--ease) both; }
 
 /* People who ask their system for less motion get a still, calm scene */
 @media (prefers-reduced-motion: reduce) {
@@ -573,5 +529,4 @@ h1, h2, p, ol { margin: 0; }
     animation: none !important;
     transition: none !important;
   }
-  .night { display: none; }
 }

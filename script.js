@@ -160,6 +160,11 @@ function formatDate(date) {
   return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+// The bookseller dates the note in French: "5 décembre"
+function formatDateFrench(date) {
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+}
+
 
 /* ---------- 5. Build the scene and the interface ---------- */
 
@@ -247,18 +252,17 @@ function setupSparkle(currentDay) {
   // Put the sparkle on today's new thing
   sparkle.style.setProperty('--x', entry.spot.x + '%');
   sparkle.style.setProperty('--y', entry.spot.y + '%');
-  document.getElementById('sparkleLabel').textContent = `Open today’s surprise: ${entry.title}`;
+  document.getElementById('sparkleLabel').textContent = `Open today’s note: ${entry.title}`;
   sparkle.hidden = false;
   if (getSeen().includes(currentDay)) sparkle.classList.add('is-seen');
 
-  // Fill the card
-  document.getElementById('cardEyebrow').textContent =
-    `Day ${currentDay} · ${formatDate(dateOfDay(currentDay))}`;
-  document.getElementById('cardTitle').textContent = entry.title;
+  // Fill the note: handwritten date + title, then the printed text
+  document.getElementById('cardEyebrow').textContent = formatDateFrench(dateOfDay(currentDay));
+  document.getElementById('cardTitle').textContent = withFullStop(entry.title);
   document.getElementById('cardText').textContent = entry.text;
   const next = DAYS[currentDay];   // tomorrow's entry (undefined on the last day)
-  document.getElementById('cardNext').innerHTML = next
-    ? `<span>Tomorrow</span>${next.title}`
+  document.getElementById('cardNext').textContent = next
+    ? `Tomorrow: ${next.day === TOTAL_DAYS ? next.title : lowerFirst(next.title)}.`
     : '';
 
   // Open / close
@@ -278,6 +282,15 @@ function setupSparkle(currentDay) {
       if (!inside) card.close();
     }
   });
+}
+
+// Small text helpers for the note: "The snow has started" → "The snow has started."
+function withFullStop(text) {
+  return /[.!?]$/.test(text) ? text : text + '.';
+}
+// "A corner to read in" → "a corner to read in" (for "Tomorrow: …")
+function lowerFirst(text) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 // localStorage can be blocked (private mode), so every access is wrapped in try/catch
@@ -315,11 +328,25 @@ function setupPanorama() {
   let alreadySwiped = false;
   try { alreadySwiped = localStorage.getItem(HINT_KEY) === '1'; } catch { /* ignore */ }
 
+  // Fade the hint out, then remove it. remember = true only after a real swipe.
+  function dismissHint(remember) {
+    if (alreadySwiped) return;
+    alreadySwiped = true;
+    hint.classList.add('is-gone');
+    setTimeout(() => { hint.hidden = true; }, 700);
+    if (remember) {
+      try { localStorage.setItem(HINT_KEY, '1'); } catch { /* ignore */ }
+    }
+  }
+
   // Show the hint only if there's really a lot to discover sideways (portrait screens)
   function updateHint() {
     const canPan = stage.scrollWidth > stage.clientWidth * 1.4;
     hint.hidden = !canPan || alreadySwiped;
   }
+
+  // Either way, it goes away by itself after 5 seconds
+  setTimeout(() => dismissHint(false), 5000);
 
   centreOn(focusX);
   updateHint();
@@ -341,12 +368,7 @@ function setupPanorama() {
     focus = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth;
 
     // A real swipe moves more than a few pixels away from where we put it
-    if (!alreadySwiped && Math.abs(stage.scrollLeft - programmatic) > 24) {
-      alreadySwiped = true;
-      hint.classList.add('is-gone');
-      setTimeout(() => { hint.hidden = true; }, 700);
-      try { localStorage.setItem(HINT_KEY, '1'); } catch { /* ignore */ }
-    }
+    if (Math.abs(stage.scrollLeft - programmatic) > 24) dismissHint(true);
   }, { passive: true });
 }
 
