@@ -170,14 +170,19 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* ---------- 5. Snow, lights, sconces, pencil circle ---------- */
 
 /* The canvas covers the window glass area (position set by script.js).
-   The mask is black-and-white, so "luminance" means: white = show, black = hide. */
+   The mask is an alpha PNG: opaque = the glass (show), transparent = frame,
+   curtains, wall (hide). Alpha is the default mask mode everywhere, iOS Safari
+   included (Safari ignores mask-mode: luminance), and Safari still wants the
+   -webkit- prefixed properties, so every mask is written twice. */
 .snow {
   position: absolute;
   display: block;
   pointer-events: none;
+  -webkit-mask-image: url("assets/window-mask.png");
   mask-image: url("assets/window-mask.png");
-  mask-mode: luminance;
+  -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
 
@@ -188,9 +193,11 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .fog {
   position: absolute;
   display: block;
+  -webkit-mask-image: url("assets/window-mask.png");
   mask-image: url("assets/window-mask.png");
-  mask-mode: luminance;
+  -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   touch-action: none;
   cursor: crosshair;
@@ -392,12 +399,17 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s var(--ease);
-  /* layer 1 = solid "everything" (any opaque colour works in alpha mode) */
+  /* layer 1 = solid "everything" (any opaque colour), layer 2 = the glass.
+     "exclude" (WebKit: "xor") keeps only where exactly one layer is opaque. */
+  -webkit-mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png");
   mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png");
-  mask-mode: alpha, luminance;
+  -webkit-mask-size: 100% 100%, 23.29% 61.89%;
   mask-size: 100% 100%, 23.29% 61.89%;        /* the window glass box from layers.json */
+  -webkit-mask-position: 0 0, 50.61% 19.16%;
   mask-position: 0 0, 50.61% 19.16%;           /* = left 38.82%, top 7.3% of the scene */
+  -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
 .scene.is-dim .room-dim { opacity: 1; }
@@ -870,6 +882,27 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
     padding: 22px 18px 14px;
   }
   .note-tab__paper { font-size: 1rem; padding: 6px 18px 6px 12px; }
+
+  /* "20 more nights…" and "preview" sit right of the pad, level with its top,
+     so they read as part of the calendar; the note tab waits below them */
+  .calendar { grid-template-areas: "pad above"; }
+  .calendar__above {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 12px 0 0;            /* level with the sheet, below the binding */
+  }
+  /* The tab sits at the pad's bottom-right, out of the grid's flow, so showing
+     or hiding it never changes the calendar's height (the open note sits on that) */
+  .note-tab {
+    position: absolute;
+    left: calc(var(--pad-w) + 10px);
+    bottom: 0;
+    margin: 0;
+  }
+
+  /* The hint sits in the middle of the glass */
+  .window-hint { top: 38.2%; }
 
   /* A smaller stamp; the handwritten line goes under it, right-aligned */
   .stamp { width: 60px; padding: 4px; }

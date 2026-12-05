@@ -383,8 +383,11 @@ function setupNote(currentDay) {
     else note.focus({ preventScroll: true });
   }
 
-  // Start folded if you folded today's note before; otherwise it arrives after the intro
-  if (getFolded().includes(currentDay)) {
+  // Start folded on phones (the note would cover the window: there it's just the
+  // tab by the calendar, opened with a tap) and if you folded today's note before.
+  // Otherwise it arrives after the intro.
+  const isPhone = window.matchMedia('(max-width: 639px)').matches;
+  if (isPhone || getFolded().includes(currentDay)) {
     note.classList.add('is-folded');
     tab.hidden = false;
   } else {
@@ -394,17 +397,6 @@ function setupNote(currentDay) {
   close.addEventListener('click', () => fold());
   tab.addEventListener('click', unfold);
 
-  // Phones: the note covers a lot of the room, so it folds itself away
-  // after ~6 seconds on screen, or on the first swipe — unless you're reading it.
-  if (window.matchMedia('(max-width: 639px)').matches && !note.classList.contains('is-folded')) {
-    let reading = false;
-    note.addEventListener('pointerdown', () => { reading = true; });
-    note.addEventListener('focusin', () => { reading = true; });
-    const autoFold = () => { if (!reading) fold(false); };
-    setTimeout(autoFold, 1200 + 6000);              // 1.2s intro + 6s on screen
-    document.addEventListener('room:swiped', autoFold, { once: true });
-    document.addEventListener('window:wrote', autoFold, { once: true });
-  }
   // Esc while the note has focus folds it, like closing a dialog
   note.addEventListener('keydown', event => {
     if (event.key === 'Escape') fold();
@@ -933,27 +925,12 @@ function setupFog(currentDay) {
     document.dispatchEvent(new CustomEvent('window:wrote'));   // on phones the note folds away
   }
 
-  /* --- "save my window": a 1080×1920 story picture ---
+  /* --- The postcard: a 1080×1920 story picture ---
      The window (room picture + the snow as it is now + the fog with the
      writing) centred on night plum, the shop name and the date under it.
      Every image is from this site, so the canvas can be exported. */
-  const maskImg = new Image();
+  const maskImg = new Image();                        // alpha PNG: opaque only on the glass
   maskImg.src = 'assets/window-mask.png';
-  let glassMask = null;
-  function getGlassMask() {                           // the mask is greyscale: turn white into "opaque"
-    if (glassMask) return glassMask;
-    const c = sizedCanvas(maskImg.naturalWidth, maskImg.naturalHeight);
-    const m = c.getContext('2d');
-    m.drawImage(maskImg, 0, 0);
-    const img = m.getImageData(0, 0, c.width, c.height);
-    for (let i = 0; i < img.data.length; i += 4) {
-      img.data[i + 3] = img.data[i];
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-    }
-    m.putImageData(img, 0, 0);
-    return (glassMask = c);
-  }
-
   const date = dateOfDay(currentDay);
   const dateText = formatShortDate(date);                                          // "5 December"
   const stampDate = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });  // "5 Dec"
@@ -991,7 +968,7 @@ function setupFog(currentDay) {
     g.drawImage(canvas, 0, 0, glass.width, glass.height);
     if (maskImg.naturalWidth) {
       g.globalCompositeOperation = 'destination-in';
-      g.drawImage(getGlassMask(), 0, 0, glass.width, glass.height);
+      g.drawImage(maskImg, 0, 0, glass.width, glass.height);   // alpha PNG: keeps only the glass
     }
     o.drawImage(glass, dx + frame * k, dy + frame * k);
 
