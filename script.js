@@ -12,7 +12,6 @@
 
 const START = { year: 2026, month: 12, day: 5 };   // Day 1 = 5 December 2026 (local time)
 const TOTAL_DAYS = 21;                             // 5 → 25 December
-const HINT_KEY = 'librairie-de-noel:swiped';       // remembers that you've already swiped
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -362,11 +361,16 @@ function setupNote(currentDay) {
     ? `Tomorrow: ${lowerFirst(next.title)}.`
     : '';
 
-  function fold() {
+  // byHand = the visitor folded it. Only then do we move focus and remember it;
+  // the automatic fold on phones (below) stays quiet and is forgotten next visit.
+  function fold(byHand = true) {
+    if (note.classList.contains('is-folded')) return;
     note.classList.add('is-folded');
     tab.hidden = false;
-    tab.focus({ preventScroll: true });     // keep keyboard users where the note was
-    setFolded(currentDay, true);
+    if (byHand) {
+      tab.focus({ preventScroll: true });   // keep keyboard users where the note was
+      setFolded(currentDay, true);
+    }
   }
   function unfold() {
     note.classList.remove('is-folded', 'is-entering');
@@ -387,8 +391,19 @@ function setupNote(currentDay) {
     note.classList.add('is-entering');
   }
 
-  close.addEventListener('click', fold);
+  close.addEventListener('click', () => fold());
   tab.addEventListener('click', unfold);
+
+  // Phones: the note covers a lot of the room, so it folds itself away
+  // after ~6 seconds on screen, or on the first swipe — unless you're reading it.
+  if (window.matchMedia('(max-width: 639px)').matches && !note.classList.contains('is-folded')) {
+    let reading = false;
+    note.addEventListener('pointerdown', () => { reading = true; });
+    note.addEventListener('focusin', () => { reading = true; });
+    const autoFold = () => { if (!reading) fold(false); };
+    setTimeout(autoFold, 1200 + 6000);              // 1.2s intro + 6s on screen
+    document.addEventListener('room:swiped', autoFold, { once: true });
+  }
   // Esc while the note has focus folds it, like closing a dialog
   note.addEventListener('keydown', event => {
     if (event.key === 'Escape') fold();
@@ -495,66 +510,83 @@ function clickSound() {
 /* ---------- 9. Panorama on phones ----------
    On a portrait screen the room is wider than the screen. The stage is a
    normal horizontal scroll area, so swiping just works. We only:
-   a) open it centred on the window, b) keep that spot on resize,
-   c) show the hint until the first real swipe.                        */
+   a) open it centred on the window — but only once the room picture is
+      decoded and laid out (iOS Safari ignores scrollLeft set any earlier),
+   b) re-centre on resize / rotation until the visitor scrolls themselves,
+   c) show the hint for 5 seconds or until the first swipe,
+   d) tell the rest of the page about that first swipe ("room:swiped").   */
 
 function setupPanorama() {
   const stage = document.getElementById('stage');
   const hint = document.getElementById('hint');
-  const focusX = (WINDOW_GLASS.x + WINDOW_GLASS.w / 2) / 100;   // the window's centre, 0–1
-  let focus = focusX;              // where the centre of the screen is, as a share of the room
-  let programmatic = 0;            // scrollLeft we set ourselves (not a swipe)
+  const base = document.querySelector('.scene__base');
+  const windowCentre = (WINDOW_GLASS.x + WINDOW_GLASS.w / 2) / 100;   // ≈ 0.505 of the room
+  let programmatic = null;         // scrollLeft we set ourselves (not a swipe)
+  let userHasScrolled = false;
+  let focus = windowCentre;        // the share of the room at the centre of the screen
 
   function centreOn(share) {
     const max = stage.scrollWidth - stage.clientWidth;
-    programmatic = clamp(share * stage.scrollWidth - stage.clientWidth / 2, 0, max);
+    if (max <= 0) return;                               // nothing to pan (wide screens)
+    programmatic = Math.round(clamp(share * stage.scrollWidth - stage.clientWidth / 2, 0, max));
     stage.scrollLeft = programmatic;
   }
 
-  let alreadySwiped = false;
-  try { alreadySwiped = localStorage.getItem(HINT_KEY) === '1'; } catch { /* ignore */ }
+  // Wait until the picture is decoded, then one more frame so the layout is final
+  function whenRoomIsReady(callback) {
+    const ready = base.decode ? base.decode() : Promise.resolve();
+    ready
+      .catch(() => new Promise(resolve =>                 // decode() can fail: fall back to "load"
+        base.complete ? resolve() : base.addEventListener('load', resolve, { once: true })))
+      .then(() => requestAnimationFrame(() => requestAnimationFrame(callback)));
+  }
 
-  // Fade the hint out, then remove it. remember = true only after a real swipe.
-  function dismissHint(remember) {
-    if (alreadySwiped) return;
-    alreadySwiped = true;
+  // --- The hint ---
+  let hintDone = false;
+  function dismissHint() {
+    if (hintDone) return;
+    hintDone = true;
     hint.classList.add('is-gone');
     setTimeout(() => { hint.hidden = true; }, 700);
-    if (remember) {
-      try { localStorage.setItem(HINT_KEY, '1'); } catch { /* ignore */ }
+  }
+  function showHintIfPannable() {
+    const canPan = stage.scrollWidth > stage.clientWidth * 1.4;   // portrait phones
+    if (canPan && !hintDone) {
+      hint.hidden = false;
+      setTimeout(dismissHint, 5000);
     }
   }
 
-  // Show the hint only if there's really a lot to discover sideways (portrait screens)
-  function updateHint() {
-    const canPan = stage.scrollWidth > stage.clientWidth * 1.4;
-    hint.hidden = !canPan || alreadySwiped;
-  }
-
-  // Either way, it goes away by itself after 5 seconds
-  setTimeout(() => dismissHint(false), 5000);
-
-  centreOn(focusX);
-  updateHint();
-
-  // Keep looking at the same spot when the phone rotates / the window resizes
-  window.addEventListener('resize', () => {
-    centreOn(focus);
-    updateHint();
+  // --- Open on the window ---
+  whenRoomIsReady(() => {
+    centreOn(windowCentre);
+    showHintIfPannable();
   });
 
+  // Re-centre after resize or rotation — unless the visitor has already looked around,
+  // in which case we keep the spot they were looking at.
+  function onResize() {
+    requestAnimationFrame(() => centreOn(userHasScrolled ? focus : windowCentre));
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
   // Only scrolling that follows a touch, wheel or key press counts as a swipe
-  // (the browser also scrolls by itself when the window is resized).
+  // (the browser also scrolls by itself, e.g. when the window is resized).
   let userIsPanning = false;
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(type =>
     stage.addEventListener(type, () => { userIsPanning = true; }, { passive: true }));
 
   stage.addEventListener('scroll', () => {
-    if (!userIsPanning) return;
-    focus = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth;
+    if (!userIsPanning || programmatic === null) return;
+    if (Math.abs(stage.scrollLeft - programmatic) < 24) return;   // not a real swipe yet
 
-    // A real swipe moves more than a few pixels away from where we put it
-    if (Math.abs(stage.scrollLeft - programmatic) > 24) dismissHint(true);
+    focus = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth;
+    if (!userHasScrolled) {
+      userHasScrolled = true;
+      dismissHint();
+      document.dispatchEvent(new CustomEvent('room:swiped'));     // the note listens for this
+    }
   }, { passive: true });
 }
 
@@ -664,3 +696,11 @@ buildCalendar(currentDay);
 setupNote(currentDay);
 setupSconces(sconceLights);
 setupPanorama();
+
+// On phones the open note sits just above the calendar. The calendar's height
+// depends on the font and the countdown, so we measure it and hand it to CSS.
+// (We measure the pad + countdown only: the tab beside the pad doesn't add height.)
+const calendar = document.querySelector('.calendar');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--calendar-h', `${Math.ceil(calendar.offsetHeight)}px`);
+}).observe(calendar);

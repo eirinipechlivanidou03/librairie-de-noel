@@ -443,11 +443,20 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   position: fixed;
   left: max(var(--edge), env(safe-area-inset-left));
   bottom: var(--edge-bottom);
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
+  /* A small grid: the countdown on top, then the pad with the folded note
+     tab beside it. Everything stays in the bottom-left, so the bottom-right
+     corner is free for the Netlify badge. */
+  display: grid;
+  grid-template-columns: var(--pad-w) auto;
+  grid-template-areas:
+    "above above"
+    "pad   tab";
+  align-items: start;
+  column-gap: 14px;
+  row-gap: 4px;
   pointer-events: none;
 }
+.pad { grid-area: pad; }
 
 .pad {
   position: relative;
@@ -532,11 +541,14 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   100% { transform: translate(30px, 170px) rotate(42deg); opacity: 0; }
 }
 
-/* Handwritten, in cream, next to the pad */
-.calendar__side {
-  display: grid;
-  gap: 2px;
-  padding-bottom: 6px;
+/* Handwritten, in cream, above the pad. Never wider than ~55% of the screen. */
+.calendar__above {
+  grid-area: above;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: 55vw;
+  padding-left: 2px;
 }
 .countdown {
   font-family: var(--font-hand);
@@ -562,14 +574,15 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
    It's part of the page (not a modal): the room stays usable behind it. */
 .note {
   position: fixed;
-  right: max(var(--edge), env(safe-area-inset-right));
-  bottom: var(--edge-bottom);
+  /* Lifted off the corner, so the Netlify badge below it stays visible */
+  right: max(32px, env(safe-area-inset-right));
+  bottom: 96px;
   width: 340px;
   padding: 30px 26px 22px;
   background: var(--paper);
   color: var(--ink);
   rotate: 2deg;
-  transform-origin: 100% 100%;    /* it folds towards its bottom-right corner */
+  transform-origin: 0 100%;       /* it folds towards the bottom-left, where its tab waits */
   outline: none;
   /* a paper shadow: one tight contact line + one soft cast shadow */
   box-shadow:
@@ -589,7 +602,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   from { opacity: 0; transform: translateY(16px); }
 }
 
-/* Folded away: shrinks into the corner where the tab appears */
+/* Folded away: shrinks towards the tab by the calendar */
 .note.is-folded {
   opacity: 0;
   transform: scale(0.25) rotate(8deg);
@@ -677,9 +690,11 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
    The shadow sits on the button and the clipped paper on the span inside,
    so the clip doesn't cut the shadow off. */
 .note-tab {
-  position: fixed;
-  right: max(var(--edge), env(safe-area-inset-right));
-  bottom: var(--edge-bottom);
+  grid-area: tab;                 /* the slot right of the pad (see .calendar) */
+  position: relative;
+  justify-self: start;
+  margin-top: 12px;               /* level with the top of the sheet, below the binding */
+  pointer-events: auto;           /* .calendar ignores the mouse, the tab must not */
   padding: 0;
   border: 0;
   background: none;
@@ -727,21 +742,24 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   }
   .countdown { font-size: 0.875rem; }
 
-  /* The note sits centred, above the calendar, never on top of it */
+  /* The note: smaller, just above the calendar (its height is measured by
+     script.js into --calendar-h), and never taller than ~40% of the screen */
   .note {
-    left: 0;
-    right: 0;
-    bottom: calc(var(--edge-bottom) + 132px);
-    width: min(320px, calc(100% - 40px));
-    margin-inline: auto;
-    padding: 26px 20px 18px;
-    transform-origin: 85% 100%;
+    left: max(var(--edge), env(safe-area-inset-left));
+    right: auto;
+    bottom: calc(var(--edge-bottom) + var(--calendar-h, 140px) + 16px);
+    width: min(300px, calc(100% - 40px));
+    max-height: 40svh;
+    padding: 22px 18px 14px;
+    rotate: -1deg;
+    transform-origin: 0 100%;
   }
-  /* The folded tab waits where the note's corner was, clear of the calendar */
-  .note-tab { bottom: calc(var(--edge-bottom) + 132px); }
+  .note-tab__paper { font-size: 1rem; padding: 6px 18px 6px 12px; }
 
-  .note__title { font-size: 1.125rem; }
-  .note__text { font-size: 1.0625rem; }
+  .note__date { font-size: 0.8125rem; }
+  .note__title { margin-top: 2px; font-size: 1rem; line-height: 1.5; }
+  .note__text { margin-top: 8px; font-size: 1rem; line-height: 1.38; }
+  .note__next { margin-top: 8px; font-size: 0.9375rem; }
 }
 
 /* ---------- 10. Intro + reduced motion ---------- */

@@ -89,6 +89,12 @@
     <p class="visually-hidden" id="dateText">Saturday 5 December, day 1 of 21, 20 nights until Christmas</p>
 
     <!-- The paper pad is decoration for sighted visitors, so it's hidden from screen readers -->
+    <!-- Above the pad: the handwritten countdown (and "preview" when using ?day=) -->
+    <div class="calendar__above">
+      <p class="countdown" id="countdown" aria-hidden="true">20 more nights…</p>
+      <p class="preview" id="previewTag" hidden>preview</p>
+    </div>
+
     <div class="pad" id="pad" data-under="3" aria-hidden="true">
       <span class="pad__under pad__under--3"></span>
       <span class="pad__under pad__under--2"></span>
@@ -107,15 +113,14 @@
       <span class="pad__binding"></span>
     </div>
 
-    <div class="calendar__side">
-      <p class="countdown" id="countdown" aria-hidden="true">20 more nights…</p>
-      <p class="preview" id="previewTag" hidden>preview</p>
-    </div>
+    <!-- The folded note waits right next to the calendar (bottom-left), keeping the
+         bottom-right corner free for the Netlify badge -->
+    <button class="note-tab" id="noteTab" type="button" hidden><span class="note-tab__paper">today’s note</span></button>
   </footer>
 
   <!-- ============ TODAY'S NOTE FROM THE BOOKSELLER ============
        Always on screen (not a modal). role="note" + a label tells screen readers what it is.
-       tabindex="-1" lets the sparkle send keyboard focus here. -->
+       tabindex="-1" lets the pencil circle send keyboard focus here. -->
   <aside class="note" id="note" role="note" aria-labelledby="noteTitle" tabindex="-1">
     <button class="note__close" id="noteClose" type="button" aria-label="Fold today’s note away">close</button>
     <p class="note__date" id="noteDate"></p>
@@ -124,8 +129,6 @@
     <p class="note__next" id="noteNext"></p>
   </aside>
 
-  <!-- The folded note: a small paper tab in the corner that opens it again -->
-  <button class="note-tab" id="noteTab" type="button" hidden><span class="note-tab__paper">today’s note</span></button>
 
   <noscript><p class="noscript">This little bookshop needs JavaScript to light its lamps.</p></noscript>
 </body>
