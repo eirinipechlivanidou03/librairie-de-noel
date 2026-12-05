@@ -1,0 +1,134 @@
+{
+  "scene": {
+    "width": 2576,
+    "height": 1438,
+    "note": "All positions are % of the scene (left, top, width, height)."
+  },
+  "window_glass": {
+    "x": 38.82,
+    "y": 7.3,
+    "w": 23.29,
+    "h": 61.89,
+    "mask": "assets/window-mask.png"
+  },
+  "glows": [
+    {
+      "name": "left wall sconce",
+      "x": 36.34,
+      "y": 41.45
+    },
+    {
+      "name": "right wall sconce",
+      "x": 64.56,
+      "y": 41.45
+    },
+    {
+      "name": "left shelf lamp",
+      "x": 22.2,
+      "y": 50.4
+    },
+    {
+      "name": "right shelf lamp",
+      "x": 79.66,
+      "y": 50.4
+    },
+    {
+      "name": "street lamp outside",
+      "x": 59.67,
+      "y": 51.6
+    }
+  ],
+  "layers": {
+    "corner": {
+      "file": "assets/objects/corner.webp",
+      "x": 21.584,
+      "y": 57.858,
+      "w": 70.652,
+      "h": 41.864
+    },
+    "ladder": {
+      "file": "assets/objects/ladder.webp",
+      "x": 85.908,
+      "y": 17.246,
+      "w": 9.278,
+      "h": 76.773
+    },
+    "table": {
+      "file": "assets/objects/table.webp",
+      "x": 75.621,
+      "y": 73.435,
+      "w": 10.831,
+      "h": 25.104
+    },
+    "lamp": {
+      "file": "assets/objects/lamp.webp",
+      "x": 77.95,
+      "y": 57.928,
+      "w": 6.561,
+      "h": 17.663
+    },
+    "candle": {
+      "file": "assets/objects/candle.webp",
+      "x": 81.444,
+      "y": 69.402,
+      "w": 3.067,
+      "h": 6.885
+    },
+    "cocoa": {
+      "file": "assets/objects/cocoa.webp",
+      "x": 75.621,
+      "y": 64.534,
+      "w": 5.784,
+      "h": 11.544
+    },
+    "cat": {
+      "file": "assets/objects/cat.webp",
+      "x": 45.536,
+      "y": 64.534,
+      "w": 8.89,
+      "h": 7.163
+    },
+    "poinsettias": {
+      "file": "assets/objects/poinsettias.webp",
+      "x": 43.168,
+      "y": 55.146,
+      "w": 18.828,
+      "h": 14.186
+    },
+    "recordplayer": {
+      "file": "assets/objects/recordplayer.webp",
+      "x": 1.475,
+      "y": 56.05,
+      "w": 19.759,
+      "h": 43.95
+    },
+    "lights": {
+      "file": "assets/objects/lights.webp",
+      "x": 0.0,
+      "y": 4.103,
+      "w": 100.0,
+      "h": 28.72
+    },
+    "tree": {
+      "file": "assets/objects/tree.webp",
+      "x": 19.915,
+      "y": 18.15,
+      "w": 26.165,
+      "h": 79.346
+    },
+    "garland": {
+      "file": "assets/objects/garland.webp",
+      "x": 34.783,
+      "y": 1.53,
+      "w": 30.823,
+      "h": 26.704
+    },
+    "phone": {
+      "file": "assets/objects/phone.webp",
+      "x": 13.315,
+      "y": 60.918,
+      "w": 7.143,
+      "h": 12.239
+    }
+  }
+}

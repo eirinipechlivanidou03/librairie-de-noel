@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Librairie de Noël · A Christmas countdown</title>
+  <meta name="description" content="A little Parisian bookshop at night. From 5 to 25 December, one new thing finds its way inside every evening.">
+  <meta name="theme-color" content="#1a1220">
+  <meta property="og:title" content="Librairie de Noël">
+  <meta property="og:description" content="A Christmas countdown in a Parisian bookshop at night, 5–25 December.">
+  <meta property="og:image" content="assets/room-full.webp">
+
+  <!-- A tiny gold star as the favicon, written inline so there is no extra file -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e2bb74' d='M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z'/%3E%3C/svg%3E">
+
+  <!-- Fonts: Cormorant Garamond (bookish serif for titles) + Jost (clean Art-Deco sans for tiny labels) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Load the big room image early: it is the first thing people see -->
+  <link rel="preload" as="image" href="assets/room-empty.webp" fetchpriority="high">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- ============ THE SCENE ============
+       .stage  = the window onto the room (fills the screen, scrolls sideways on phones)
+       .scene  = the room itself, always 2576:1438, sized like "cover"
+       Everything inside .scene is positioned in % so it stays glued to the picture. -->
+  <main class="stage" id="stage" tabindex="0" aria-label="The bookshop. Scroll sideways to look around the room.">
+    <div class="scene" id="scene">
+      <div class="scene__inner">
+        <img class="scene__base" src="assets/room-empty.webp" width="2576" height="1438"
+             alt="An empty Parisian bookshop at night: tall wooden shelves full of old books, and an arched window with purple curtains looking out on a snowy street.">
+
+        <!-- Snow: a canvas over the window glass, masked so flakes only show behind the glass -->
+        <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+        <!-- Objects from previous days + today's new one (filled in by script.js) -->
+        <div class="layers" id="layers"></div>
+
+        <!-- Warm "breathing" light over the lamps (filled in by script.js) -->
+        <div class="glows" id="glows" aria-hidden="true"></div>
+
+        <div class="scene__vignette" aria-hidden="true"></div>
+
+        <!-- The pulsing sparkle on today's new thing -->
+        <button class="sparkle" id="sparkle" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
+          <span class="visually-hidden" id="sparkleLabel">Open today's surprise</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Soft dark bands at the top and bottom so the small text stays readable on the picture -->
+  <div class="scrim scrim--top" aria-hidden="true"></div>
+  <div class="scrim scrim--bottom" aria-hidden="true"></div>
+
+  <!-- ============ INTERFACE ============ -->
+  <header class="hud hud--top">
+    <h1 class="brand reveal" style="--i:0">Librairie <em>de</em> Noël</h1>
+    <p class="counter reveal" style="--i:1">
+      <span class="counter__label">Day</span>
+      <span class="counter__num" id="dayNum">1</span>
+      <span class="counter__of">of <span id="dayTotal">21</span></span>
+      <span class="counter__preview" id="previewTag" hidden>Preview</span>
+    </p>
+  </header>
+
+  <footer class="hud hud--bottom">
+    <p class="date reveal" style="--i:2" id="date">Saturday 5 December</p>
+    <p class="until reveal" style="--i:3" id="until">20 nights until Christmas</p>
+    <ol class="dots reveal" style="--i:4" id="dots" aria-label="Countdown progress"></ol>
+  </footer>
+
+  <!-- Phones only: a small hint that the room can be panned -->
+  <p class="hint" id="hint" hidden>
+    <svg viewBox="0 0 40 12" aria-hidden="true"><path d="M6 1 1 6l5 5M34 1l5 5-5 5M1 6h38"/></svg>
+    Swipe to look around
+  </p>
+
+  <!-- The card that opens when you click the sparkle.
+       <dialog> gives us focus handling and the Esc key for free. -->
+  <dialog class="card" id="card" aria-labelledby="cardTitle">
+    <button class="card__close" id="cardClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+    </button>
+    <p class="card__eyebrow" id="cardEyebrow"></p>
+    <h2 class="card__title" id="cardTitle"></h2>
+    <p class="card__text" id="cardText"></p>
+    <p class="card__next" id="cardNext"></p>
+  </dialog>
+
+  <!-- Intro: the screen starts in darkness and the shop "lights up" -->
+  <div class="night" aria-hidden="true"></div>
+
+  <noscript><p class="noscript">This little bookshop needs JavaScript to light its lamps.</p></noscript>
+</body>
+</html>
