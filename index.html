@@ -13,11 +13,12 @@
   <!-- A tiny star as the favicon, written inline so there is no extra file -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f4ead8' d='M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z'/%3E%3C/svg%3E">
 
-  <!-- Fonts: Instrument Serif (all interface text, like a bookshop's printed label)
-       + Homemade Apple (the bookseller's handwriting on today's note) -->
+  <!-- Fonts: Gloock (the shop name, like a painted shop sign)
+       + Instrument Serif (all other interface text, like a printed label)
+       + Homemade Apple (the bookseller's handwriting) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Homemade+Apple&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 
   <!-- Load the big room image early: it is the first thing people see -->
   <link rel="preload" as="image" href="assets/room-empty.webp" fetchpriority="high">
@@ -37,6 +38,9 @@
         <img class="scene__base" src="assets/room-empty.webp" width="2576" height="1438"
              alt="An empty Parisian bookshop at night: tall wooden shelves full of old books, and an arched window with purple curtains looking out on a snowy street.">
 
+        <!-- The wall sconces switched off: these pictures fade in over the lit ones -->
+        <div class="sconces-off" id="sconcesOff" aria-hidden="true"></div>
+
         <!-- Snow: a canvas over the window glass, masked so flakes only show behind the glass -->
         <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
@@ -48,11 +52,19 @@
 
         <div class="scene__vignette" aria-hidden="true"></div>
 
-        <!-- The pulsing sparkle on today's new thing -->
-        <button class="sparkle" id="sparkle" type="button" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>
-          <span class="visually-hidden" id="sparkleLabel">Open today's note</span>
+        <!-- With both sconces off, the room dims a little (everything except the window glass) -->
+        <div class="room-dim" aria-hidden="true"></div>
+
+        <!-- A pencil loop around today's new object, with a handwritten "new" -->
+        <button class="pencil" id="pencil" type="button" hidden>
+          <svg aria-hidden="true">
+            <path class="pencil__hit" pathLength="1"/>
+            <path class="pencil__line" pathLength="1"/>
+          </svg>
+          <span class="pencil__new" aria-hidden="true">new</span>
+          <span class="visually-hidden" id="pencilLabel">Open today's note</span>
         </button>
+        <!-- (The two wall-light switches are added here by script.js) -->
       </div>
     </div>
   </main>
@@ -62,7 +74,7 @@
 
   <!-- ============ INTERFACE ============ -->
   <header class="hud hud--top">
-    <h1 class="brand">Librairie <em>de Noël</em></h1>
+    <h1 class="brand">Librairie de Noël</h1>
     <p class="counter">day <span id="dayNum">1</span> of <span id="dayTotal">21</span></p>
   </header>
 
@@ -71,7 +83,7 @@
     <span aria-hidden="true">←</span> swipe to look around <span aria-hidden="true">→</span>
   </p>
 
-  <!-- ============ THE ÉPHÉMÉRIDE (tear-off day calendar), bottom left ============ -->
+  <!-- ============ THE TEAR-OFF DAY CALENDAR, bottom left ============ -->
   <footer class="calendar">
     <!-- What the calendar says, as one sentence for screen readers -->
     <p class="visually-hidden" id="dateText">Saturday 5 December, day 1 of 21, 20 nights until Christmas</p>
@@ -82,9 +94,9 @@
       <span class="pad__under pad__under--2"></span>
       <span class="pad__under pad__under--1"></span>
       <div class="sheet" id="sheetToday">
-        <span class="sheet__weekday">samedi</span>
+        <span class="sheet__weekday">Saturday</span>
         <span class="sheet__day">5</span>
-        <span class="sheet__month">décembre</span>
+        <span class="sheet__month">December</span>
       </div>
       <!-- Yesterday's sheet: only shown for the tear-off moment -->
       <div class="sheet sheet--torn" id="sheetTorn" hidden>
@@ -96,7 +108,7 @@
     </div>
 
     <div class="calendar__side">
-      <p class="encore" id="encore" aria-hidden="true">encore 20 nuits…</p>
+      <p class="countdown" id="countdown" aria-hidden="true">20 more nights…</p>
       <p class="preview" id="previewTag" hidden>preview</p>
     </div>
   </footer>

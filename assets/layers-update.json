@@ -1,0 +1,26 @@
+{
+  "corner": {
+    "file": "assets/objects/corner.webp",
+    "x": 24.689,
+    "y": 57.789,
+    "w": 67.857,
+    "h": 42.211,
+    "note": "Now includes rug, armchair, book stack, side table AND reading lamp (table and lamp layers are no longer used)."
+  },
+  "sconce-left-off": {
+    "file": "assets/objects/sconce-left-off.webp",
+    "x": 29.736,
+    "y": 29.903,
+    "w": 13.199,
+    "h": 23.644,
+    "note": "Shown on top when the left wall sconce is switched off"
+  },
+  "sconce-right-off": {
+    "file": "assets/objects/sconce-right-off.webp",
+    "x": 57.958,
+    "y": 29.903,
+    "w": 13.199,
+    "h": 23.644,
+    "note": "Shown on top when the right wall sconce is switched off"
+  }
+}

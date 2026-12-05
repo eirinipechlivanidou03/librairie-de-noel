@@ -4,7 +4,7 @@
    2. Base         7. Tear-off calendar
    3. Stage/scene  8. The bookseller's note
    4. Layers       9. Phones
-   5. Snow, glows, sparkle   10. Intro + reduced motion
+   5. Snow, lights, sconces, pencil   10. Intro + reduced motion
    ========================================================= */
 
 /* ---------- 1. Tokens: every colour, font and timing lives here ---------- */
@@ -12,10 +12,11 @@
   /* Night */
   --plum: #1a1220;                       /* page background */
   --shade: rgb(14 9 18 / 0.8);           /* dark edge shade behind the interface */
-  --dim: rgb(12 8 16 / 0.4);             /* the room behind an open note */
+  --room-dim: rgb(8 4 12 / 0.1);         /* the room with both wall lights off */
 
   /* Interface text: cream only, never gold */
   --cream: #f4ead8;
+  --cream-85: rgb(244 234 216 / 0.85);
   --cream-70: rgb(244 234 216 / 0.7);
   --cream-30: rgb(244 234 216 / 0.3);
 
@@ -36,6 +37,7 @@
   --ink-30: rgb(43 34 48 / 0.3);
   --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
 
+  --font-sign: "Gloock", "Iowan Old Style", Georgia, serif;
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-hand: "Homemade Apple", "Bradley Hand", cursive;
 
@@ -165,7 +167,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   }
 }
 
-/* ---------- 5. Snow, glows, sparkle ---------- */
+/* ---------- 5. Snow, lights, sconces, pencil circle ---------- */
 
 /* The canvas covers the window glass area (position set by script.js).
    The mask is black-and-white, so "luminance" means: white = show, black = hide. */
@@ -184,21 +186,32 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 @keyframes fade-in { from { opacity: 0; } }
 
-/* Warm lamp light. "screen" blending only ever brightens, like real light.
+/* Warm lamp light. A glow is two boxes (see addGlow in script.js):
+   .light = where it is, how it blends, on/off and hover;
+   .glow  = the light itself, slowly breathing.
+   "screen" blending only ever brightens, like real light.
    (A radial gradient is the shape of light itself, so it stays here.) */
-.glow {
+.light {
   position: absolute;
   width: var(--size, 9%);
   aspect-ratio: 1;
   translate: -50% -50%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition:
+    opacity 0.4s var(--ease),
+    scale 0.4s var(--ease),
+    filter 0.4s var(--ease);
+}
+.glow {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background: radial-gradient(circle,
     var(--lamp-core) 0%,
     var(--lamp-mid) 30%,
     var(--lamp-edge) 55%,
     transparent 70%);
-  mix-blend-mode: screen;
-  pointer-events: none;
   animation: breathe var(--speed, 7s) ease-in-out var(--delay, 0s) infinite;
 }
 
@@ -208,82 +221,144 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   50%      { opacity: 1;   transform: scale(1.05); }
 }
 
-/* The sparkle: a 56px button (easy to tap) with a cream star on a warm core
-   and a soft pulsing ring. A hairline dark edge keeps it readable over snow. */
-.sparkle {
+/* Hovering a wall sconce: the light warms up a little and flickers gently */
+.light.is-hover {
+  scale: 1.08;
+  filter: saturate(1.35) brightness(1.1);
+}
+.light.is-hover .glow { animation: flicker 1.3s ease-in-out infinite; }
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  18%      { opacity: 0.82; }
+  27%      { opacity: 0.96; }
+  46%      { opacity: 0.86; }
+  64%      { opacity: 1; }
+  80%      { opacity: 0.9; }
+}
+
+/* Switched off: the glow fades away */
+.light.is-off { opacity: 0; }
+
+/* ---------- The wall sconces ---------- */
+
+/* The "off" pictures sit just above the room photo and fade in when switched off */
+.sconce-off {
   position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: 56px;
-  height: 56px;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.4s var(--ease);
+}
+.sconce-off.is-shown { opacity: 1; }
+
+/* The switch: an invisible button over each lamp */
+.sconce {
+  position: absolute;
+  width: 4.4%;
+  height: 8.5%;
+  min-width: 44px;               /* still easy to tap on a phone */
+  min-height: 44px;
   translate: -50% -50%;
-  display: grid;
-  place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 40%;
   background: none;
-  color: var(--cream);
   cursor: pointer;
-  animation: sparkle-in 0.8s var(--ease) 1.2s backwards;
 }
-.sparkle[hidden] { display: none; }
-
-.sparkle::before,
-.sparkle::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-/* warm core: a small cream disc with a wide, soft warm shadow */
-.sparkle::before {
-  inset: 20px;
-  background: var(--cream);
-  box-shadow:
-    0 0 0 1px var(--ink-30),
-    0 0 16px 9px var(--lamp-core);
-  animation: glow-pulse 2.6s ease-in-out infinite;
-}
-/* soft ring that grows and fades, like a ripple */
-.sparkle::after {
-  inset: 10px;
-  border: 1.5px solid var(--cream);
-  box-shadow: 0 0 0 1px var(--ink-30);
-  animation: ring 2.6s var(--ease) infinite;
-}
-
-.sparkle svg {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  fill: var(--cream);
-  stroke: var(--ink-30);
-  stroke-width: 0.6;
-  animation: twinkle 3.4s ease-in-out infinite;
-  transition: scale 0.25s var(--ease);
-}
-.sparkle:hover svg { scale: 1.2; }
-.sparkle:active svg { scale: 0.9; }
-.sparkle:focus-visible {
+.sconce:focus-visible {
   outline: 1.5px solid var(--cream);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 
-@keyframes sparkle-in {
-  from { opacity: 0; transform: scale(0.4); }
+/* Both sconces off: the room dims ~10%, except the window glass, so the snow
+   looks brighter. The mask is two layers: "everything" minus the window shape. */
+.room-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--room-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease);
+  /* layer 1 = solid "everything" (any opaque colour works in alpha mode) */
+  mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png");
+  mask-mode: alpha, luminance;
+  mask-size: 100% 100%, 23.29% 61.89%;        /* the window glass box from layers.json */
+  mask-position: 0 0, 50.61% 19.16%;           /* = left 38.82%, top 7.3% of the scene */
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
 }
-@keyframes ring {
-  0%   { transform: scale(0.6); opacity: 0.9; }
-  100% { transform: scale(1.5); opacity: 0; }
+.scene.is-dim .room-dim { opacity: 1; }
+
+/* ---------- The pencil circle around today's new object ---------- */
+
+/* The button covers the object's box, but only the pencil line and the word
+   "new" catch clicks, so the rest of the object (and the sconces) stay clickable. */
+.pencil {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  cursor: pointer;
 }
-@keyframes glow-pulse {
-  0%, 100% { transform: scale(0.85); }
-  50%      { transform: scale(1.15); }
+.pencil[hidden] { display: none; }
+.pencil svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;             /* the loop overshoots its box a little, like a real one */
 }
-@keyframes twinkle {
-  0%, 100% { transform: scale(0.92) rotate(0deg); }
-  50%      { transform: scale(1.06) rotate(45deg); }
+
+/* The visible line: a pencil stroke in cream. pathLength="1" in the HTML lets us
+   say "the whole line" = 1, so dash 1 + offset 1 → 0 draws it from start to end. */
+.pencil__line {
+  fill: none;
+  stroke: var(--cream-85);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 1.6s cubic-bezier(0.45, 0.05, 0.3, 1) 1.4s backwards;
+  transition: stroke 0.2s var(--ease);
+}
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+/* A fat invisible copy of the line: the actual click target */
+.pencil__hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+}
+
+.pencil__new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  translate: 70% -40%;
+  rotate: -10deg;
+  font-family: var(--font-hand);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--cream-85);
+  text-shadow: 0 1px 8px var(--shade);
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: fade-in 0.6s var(--ease) 2.8s backwards;
+}
+.pencil--label-left .pencil__new {
+  right: auto;
+  left: 0;
+  translate: -70% -40%;
+  rotate: 8deg;
+}
+
+.pencil:hover .pencil__line,
+.pencil:focus-visible .pencil__line { stroke: var(--cream); }
+.pencil:focus-visible {
+  outline: 1.5px dashed var(--cream-70);
+  outline-offset: 8px;
 }
 
 /* ---------- 6. Interface: title + counter (top) ---------- */
@@ -317,13 +392,13 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   gap: 16px;
 }
 
-/* Title: "Librairie" upright, "de Noël" italic. Sentence case, no tracking. */
+/* The shop name in Gloock, like a painted shop sign. No italic, no tracking. */
 .brand {
+  font-family: var(--font-sign);
   font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);   /* 26px phone → 34px desktop */
   line-height: 1;
   white-space: nowrap;
 }
-.brand em { font-style: italic; }
 
 .counter {
   font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem); /* 17px → 21px */
@@ -359,7 +434,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   font-size: 1.5rem;
 }
 
-/* ---------- 7. The éphéméride (tear-off day calendar), bottom left ---------- */
+/* ---------- 7. The tear-off day calendar, bottom left ---------- */
 
 .calendar {
   --pad-w: 104px;
@@ -463,7 +538,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   gap: 2px;
   padding-bottom: 6px;
 }
-.encore {
+.countdown {
   font-family: var(--font-hand);
   font-size: 1.0625rem;
   line-height: 1.7;
@@ -650,7 +725,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
     --small-size: 0.8125rem;     /* 13px */
     gap: 10px;
   }
-  .encore { font-size: 0.875rem; }
+  .countdown { font-size: 0.875rem; }
 
   /* The note sits centred, above the calendar, never on top of it */
   .note {

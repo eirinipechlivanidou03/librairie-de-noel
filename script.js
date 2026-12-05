@@ -1,10 +1,11 @@
 /* =========================================================
    Librairie de Noël · script.js
    1. Settings         6. Tear-off calendar
-   2. Scene data       7. Sparkle + note
-   3. Day schedule     8. Panorama on phones
-   4. Which day?       9. Snow
-   5. Interface       10. Start
+   2. Scene data       7. Pencil circle + note
+   3. Day schedule     8. Wall sconces
+   4. Which day?       9. Panorama on phones
+   5. Interface       10. Snow
+                      11. Start
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -16,31 +17,38 @@ const HINT_KEY = 'librairie-de-noel:swiped';       // remembers that you've alre
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
-/* ---------- 2. Scene data (copied from assets/layers.json) ----------
+/* ---------- 2. Scene data (from assets/layers.json + layers-update.json) ----------
    All values are % of the scene: x = left, y = top, w = width, h = height.
    The ORDER of LAYERS is the stacking order: first = furthest back. */
 
+const SCENE = { width: 2576, height: 1438 };       // the room picture in pixels
 const WINDOW_GLASS = { x: 38.82, y: 7.3, w: 23.29, h: 61.89 };
 
 // Lamps that are lit from Day 1. size = width of the glow in % of the scene.
+// The two wall sconces can be switched off (see section 8).
 const GLOWS = [
-  { name: 'left wall sconce',   x: 36.34, y: 41.45, size: 10, speed: 7.5, delay: 0 },
-  { name: 'right wall sconce',  x: 64.56, y: 41.45, size: 10, speed: 8,   delay: -3 },
-  { name: 'left shelf lamp',    x: 22.2,  y: 50.4,  size: 8,  speed: 6.5, delay: -1.5 },
-  { name: 'right shelf lamp',   x: 79.66, y: 50.4,  size: 8,  speed: 7,   delay: -4.5 },
-  { name: 'street lamp outside', x: 59.67, y: 51.6, size: 5,  speed: 9,   delay: -2 },
+  { name: 'left wall sconce',    sconce: 'left',  x: 36.34, y: 41.45, size: 10, speed: 7.5, delay: 0 },
+  { name: 'right wall sconce',   sconce: 'right', x: 64.56, y: 41.45, size: 10, speed: 8,   delay: -3 },
+  { name: 'left shelf lamp',     x: 22.2,  y: 50.4,  size: 8,  speed: 6.5, delay: -1.5 },
+  { name: 'right shelf lamp',    x: 79.66, y: 50.4,  size: 8,  speed: 7,   delay: -4.5 },
+  { name: 'street lamp outside', x: 59.67, y: 51.6,  size: 5,  speed: 9,   delay: -2 },
 ];
 
+// The sconces in their "off" state: pictures that fade in over the lit ones
+const SCONCES = {
+  left:  { x: 36.34, y: 41.45, off: { x: 29.736, y: 29.903, w: 13.199, h: 23.644 } },
+  right: { x: 64.56, y: 41.45, off: { x: 57.958, y: 29.903, w: 13.199, h: 23.644 } },
+};
+
 const LAYERS = {
-  corner:       { x: 21.584, y: 57.858, w: 70.652, h: 41.864, alt: 'A green velvet armchair on a faded purple rug, with a stack of books beside it.' },
+  // The reading corner now holds the rug, armchair, books, side table AND reading lamp
+  corner:       { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
+                  glow: { x: 81.4, y: 62, size: 11 } },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
   ladder:       { x: 85.908, y: 17.246, w: 9.278,  h: 76.773, alt: 'A wooden library ladder leaning on the shelves.' },
-  table:        { x: 75.621, y: 73.435, w: 10.831, h: 25.104, alt: 'A small round side table.' },
-  lamp:         { x: 77.95,  y: 57.928, w: 6.561,  h: 17.663, alt: 'A table lamp with a warm cream shade.',
-                  glow: { x: 81.2, y: 62, size: 11 } },
-  cocoa:        { x: 75.621, y: 64.534, w: 5.784,  h: 11.544, alt: 'A cup of steaming hot cocoa on a saucer.' },
+  cocoa:        { x: 75.621, y: 64.534, w: 5.784,  h: 11.544, alt: 'A cup of steaming hot chocolate on a saucer.' },
   candle:       { x: 81.444, y: 69.402, w: 3.067,  h: 6.885,  alt: 'A lit white candle.',
                   glow: { x: 83, y: 70.5, size: 5 } },
   cat:          { x: 45.536, y: 64.534, w: 8.89,   h: 7.163,  alt: 'A ginger cat asleep on a cushion on the windowsill.' },
@@ -53,75 +61,76 @@ const LAYERS = {
 /* ---------- 3. Day schedule ----------
    One entry per day. To add a new day later, you only edit its entry here.
    - layer:  name of the object that appears (a key of LAYERS), or null
-   - spot:   where the sparkle sits, in % of the scene
-   - title / text: what the card says                                   */
+   - mark:   the pencil circle around today's new thing, in % of the scene:
+             x / y = its centre, w / h = its size. null = no circle.
+   - title / text: what the note says                                    */
 
 const DAYS = [
-  { day: 1,  layer: null,           spot: { x: 50.45, y: 41.2 },   // on the window's dark cross-bar, so it doesn't vanish in the snow
+  { day: 1,  layer: null, mark: null,               // the snow itself is the new thing
     title: 'The snow has started',
     text: 'Over the rooftops of Paris the first flakes are drifting past the window. The shop is still empty, but every evening until Christmas something new will find its way inside.' },
-  { day: 2,  layer: 'corner',       spot: { x: 71, y: 70 },
-    title: 'A corner to read in',
-    text: 'A worn rug, a deep green armchair and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: 'ladder',       spot: { x: 90.5, y: 48 },
+  { day: 2,  layer: 'corner',       mark: { x: 71.5, y: 76, w: 32, h: 42 },
+    title: 'A reading corner',
+    text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
+  { day: 3,  layer: 'ladder',       mark: { x: 90.5, y: 55.6, w: 13, h: 82 },
     title: 'The library ladder',
     text: 'It rolls along a brass rail all the way to the top shelf, where the oldest books are kept.' },
-  { day: 4,  layer: 'table',        spot: { x: 81, y: 84 },
-    title: 'A little round table',
-    text: 'Just big enough for a cup and a lamp, and exactly where you need it: right next to the armchair.' },
-  { day: 5,  layer: 'lamp',         spot: { x: 81.2, y: 63 },
-    title: 'A lamp for late pages',
-    text: 'A warm shade on a brass foot. Now there is light enough for one more chapter.' },
-  { day: 6,  layer: 'candle',       spot: { x: 83, y: 71 },
-    title: 'A single candle',
+  { day: 4,  layer: 'candle',       mark: { x: 83, y: 72.8, w: 6, h: 11 },
+    title: 'A candle',
     text: 'It flickers every time the door opens and lets the cold in.' },
-  { day: 7,  layer: 'cocoa',        spot: { x: 78.5, y: 70 },
-    title: 'Hot cocoa',
-    text: 'Thick, dark and still steaming. Careful, the cup is hot.' },
-  { day: 8,  layer: 'cat',          spot: { x: 50, y: 67 },
-    title: 'A visitor',
+  { day: 5,  layer: 'cocoa',        mark: { x: 78.5, y: 70.3, w: 8.5, h: 15 },
+    title: 'Hot chocolate',
+    text: 'Thick, dark and still steaming, right next to the armchair. Careful, the cup is hot.' },
+  { day: 6,  layer: 'cat',          mark: { x: 50, y: 68.1, w: 12, h: 11 },
+    title: 'The shop cat',
     text: 'He came in from the snow, chose the warmest cushion on the windowsill and fell asleep. It looks like he is staying.' },
-  { day: 9,  layer: 'poinsettias',  spot: { x: 57, y: 60 },
+  { day: 7,  layer: 'poinsettias',  mark: { x: 52.6, y: 62.2, w: 23, h: 19 },
     title: 'Poinsettias',
     text: 'Red leaves on the windowsill, bright against the snow outside.' },
-  { day: 10, layer: 'recordplayer', spot: { x: 10, y: 72 },
+  { day: 8,  layer: 'recordplayer', mark: { x: 11.4, y: 77, w: 23, h: 42 },
     title: 'The record player',
     text: 'An old gramophone in the corner, an old record already under the needle.' },
-  { day: 11, layer: 'lights',       spot: { x: 12, y: 12 },
+  { day: 9,  layer: 'lights',       mark: { x: 12, y: 16, w: 20, h: 22 },
     title: 'Fairy lights',
     text: 'Strings of tiny lights along the shelves, so the whole shop glows from the street.' },
-  { day: 12, layer: 'tree',         spot: { x: 31, y: 42 },
+  { day: 10, layer: 'tree',         mark: { x: 33, y: 57.8, w: 30, h: 84 },
     title: 'The tree',
     text: 'A real fir, taller than the ladder, with parcels in brown paper waiting underneath.' },
-  { day: 13, layer: 'garland',      spot: { x: 50, y: 6 },
-    title: 'A garland for the window',
+  { day: 11, layer: 'garland',      mark: { x: 50.2, y: 14.9, w: 34, h: 28 },
+    title: 'The garland',
     text: 'Pine, cones and small lights, all along the arch of the window.' },
-  { day: 14, layer: 'phone',        spot: { x: 16.9, y: 66 },
-    title: 'The telephone',
+  { day: 12, layer: 'phone',        mark: { x: 16.9, y: 67, w: 10, h: 16 },
+    title: 'An old telephone',
     text: 'Brass and polished wood. It hasn’t rung in years. Not yet.' },
 
-  // Days 15–21 are interactions we'll build later. For now: title and text only.
-  { day: 15, layer: null, interaction: 'unwrap-gifts',   spot: { x: 35, y: 88 },
-    title: 'Unwrap the gifts',
+  // Days 13–21 are interactions we'll build later. For now: title and text only.
+  { day: 13, layer: null, interaction: 'unwrap-parcels', mark: { x: 35, y: 88, w: 22, h: 18 },
+    title: 'Parcels to unwrap',
     text: 'The parcels under the tree have names on them. One of them is yours.' },
-  { day: 16, layer: null, interaction: 'book-of-day',    spot: { x: 55.5, y: 80 },
+  { day: 14, layer: null, interaction: 'book-of-day',    mark: { x: 56, y: 78.8, w: 8.5, h: 24 },
     title: 'The book of the day',
     text: 'From the pile beside the armchair, one book chosen just for tonight.' },
-  { day: 17, layer: null, interaction: 'lights-out',     spot: { x: 64.56, y: 41.45 },
+  { day: 15, layer: null, interaction: 'lights-out',     mark: { x: 81.4, y: 66, w: 8, h: 19 },
     title: 'Lights out',
     text: 'Turn the lamps off one by one, and watch the shop glow by the light of the tree alone.' },
-  { day: 18, layer: null, interaction: 'decorate-tree',  spot: { x: 31, y: 52 },
+  { day: 16, layer: null, interaction: 'decorate-tree',  mark: { x: 33, y: 50, w: 26, h: 60 },
     title: 'Decorate the tree',
     text: 'A box of glass baubles waits by the tree. Hang them wherever you like.' },
-  { day: 19, layer: null, interaction: 'snowstorm',      spot: { x: 50.5, y: 40 },
-    title: 'Snowstorm',
+  { day: 17, layer: null, interaction: 'letter',         mark: { x: 50.45, y: 38, w: 27, h: 66 },
+    title: 'A letter to Paris',
+    text: 'Someone left paper and an envelope on the windowsill. Who would you write to in Paris tonight?' },
+  { day: 18, layer: null, interaction: 'snowstorm',      mark: { x: 50.45, y: 38, w: 27, h: 66 },
+    title: 'A snowstorm',
     text: 'The wind picks up and the snow comes down hard. A good night to stay inside.' },
-  { day: 20, layer: null, interaction: 'santa-calls',    spot: { x: 16.9, y: 66 },
-    title: 'A call from the North Pole',
+  { day: 19, layer: null, interaction: 'carols',         mark: { x: 11.4, y: 77, w: 23, h: 42 },
+    title: 'Carols on the record player',
+    text: 'Lower the needle onto the old record, and the shop fills with carols.' },
+  { day: 20, layer: null, interaction: 'santa-calls',    mark: { x: 16.9, y: 67, w: 10, h: 16 },
+    title: 'Santa calls',
     text: 'The telephone is ringing. Who would call a bookshop this late on a winter night?' },
-  { day: 21, layer: null, interaction: 'reader',         spot: { x: 71, y: 72 },
-    title: 'Joyeux Noël',
-    text: 'Someone is curled up in the green armchair, reading by the lamp. Merry Christmas from the Librairie de Noël.' },
+  { day: 21, layer: null, interaction: 'reader',         mark: { x: 67.4, y: 76, w: 22, h: 40 },
+    title: 'Someone is reading in the armchair',
+    text: 'Curled up by the lamp, turning the pages slowly. Merry Christmas from the Librairie de Noël.' },
 ];
 
 
@@ -155,13 +164,14 @@ function dateOfDay(n) {
   return new Date(START.year, START.month - 1, START.day + n - 1);
 }
 
+// "Saturday 5 December"
 function formatDate(date) {
   return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-// The bookseller dates the note in French: "5 décembre"
-function formatDateFrench(date) {
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+// The note's date: "5 December"
+function formatShortDate(date) {
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 }
 
 
@@ -184,7 +194,7 @@ function buildLayers(currentDay) {
     .map(entry => entry.layer);
   const todaysLayer = DAYS[currentDay - 1].layer;
 
-  // Walk LAYERS in stacking order, so the table always sits behind the lamp, etc.
+  // Walk LAYERS in stacking order, so the candle always sits in front of the corner, etc.
   Object.entries(LAYERS).forEach(([name, layer]) => {
     if (!visible.includes(name)) return;
 
@@ -197,20 +207,29 @@ function buildLayers(currentDay) {
     if (name === todaysLayer) img.classList.add('is-new');
     container.appendChild(img);
 
-    // Some objects bring their own light (lamp, candle)
+    // Some objects bring their own light (the reading lamp, the candle)
     if (layer.glow) addGlow({ ...layer.glow, speed: 6, delay: -2 });
   });
 }
 
+// A glow is two boxes: .light (position, blending, on/off, hover)
+// and .glow inside it (the slow breathing). Splitting them means the
+// breathing animation never fights the on/off fade.
 function addGlow(glow) {
-  const el = document.createElement('div');
-  el.className = 'glow';
-  el.style.left = glow.x + '%';
-  el.style.top = glow.y + '%';
-  el.style.setProperty('--size', glow.size + '%');
-  el.style.setProperty('--speed', glow.speed + 's');
-  el.style.setProperty('--delay', glow.delay + 's');
-  document.getElementById('glows').appendChild(el);
+  const light = document.createElement('div');
+  light.className = 'light';
+  light.style.left = glow.x + '%';
+  light.style.top = glow.y + '%';
+  light.style.setProperty('--size', glow.size + '%');
+
+  const inner = document.createElement('div');
+  inner.className = 'glow';
+  inner.style.setProperty('--speed', glow.speed + 's');
+  inner.style.setProperty('--delay', glow.delay + 's');
+
+  light.appendChild(inner);
+  document.getElementById('glows').appendChild(light);
+  return light;
 }
 
 function buildInterface(currentDay, isPreview) {
@@ -221,20 +240,20 @@ function buildInterface(currentDay, isPreview) {
 }
 
 
-/* ---------- 6. The éphéméride (tear-off day calendar) ----------
+/* ---------- 6. The tear-off day calendar ----------
    A little paper pad: one sheet per day. The pad gets thinner as December
    passes, and on a new day yesterday's sheet tears off and falls.        */
 
 const TORN_KEY = 'librairie-de-noel:last-sheet';   // the last day whose sheet was shown
 
-// Fill one sheet with a day: "samedi / 5 / décembre"
+// Fill one sheet with a day: "Saturday / 5 / December"
 function fillSheet(sheet, day) {
   const date = dateOfDay(day);
   sheet.querySelector('.sheet__weekday').textContent =
-    date.toLocaleDateString('fr-FR', { weekday: 'long' });
+    date.toLocaleDateString('en-GB', { weekday: 'long' });
   sheet.querySelector('.sheet__day').textContent = date.getDate();
   sheet.querySelector('.sheet__month').textContent =
-    date.toLocaleDateString('fr-FR', { month: 'long' });
+    date.toLocaleDateString('en-GB', { month: 'long' });
 }
 
 function buildCalendar(currentDay) {
@@ -249,10 +268,10 @@ function buildCalendar(currentDay) {
   pad.dataset.under = nights >= 14 ? 3 : nights >= 7 ? 2 : nights >= 1 ? 1 : 0;
 
   // Handwritten countdown next to the pad
-  document.getElementById('encore').textContent =
-    nights === 0 ? 'joyeux Noël' :
-    nights === 1 ? 'encore 1 nuit…' :
-    `encore ${nights} nuits…`;
+  document.getElementById('countdown').textContent =
+    nights === 0 ? 'Merry Christmas' :
+    nights === 1 ? '1 more night…' :
+    `${nights} more nights…`;
 
   // One full sentence for screen readers (the pad itself is aria-hidden)
   document.getElementById('dateText').textContent =
@@ -274,32 +293,73 @@ function buildCalendar(currentDay) {
 }
 
 
-/* ---------- 7. Sparkle + the bookseller's note ----------
+/* ---------- 7. Pencil circle + the bookseller's note ----------
+   Today's new object gets a hand-drawn pencil loop and a little "new".
    The note is on screen by itself. "close" folds it into a small paper tab;
-   the tab or the sparkle opens it again. The folded state is kept per day. */
+   the tab or the pencil circle opens it again. The folded state is kept per day. */
 
 const FOLDED_KEY = 'librairie-de-noel:folded';      // days whose note was folded away
 
+// An uneven loop that doesn't quite close, in a 0–100 box (it may overshoot a little).
+// Each "C" is one curve: two control points, then the point it ends on.
+const PENCIL_LOOP = [
+  [22, 14],
+  [40, 1], [79, 3], [93, 23],
+  [104, 41], [98, 73], [79, 89],
+  [59, 102], [21, 97], [7, 77],
+  [-4, 57], [5, 25], [27, 10],
+  [33, 6], [41, 4], [49, 5],
+];
+
+function setupPencil(entry, onOpen) {
+  const pencil = document.getElementById('pencil');
+  if (!entry.mark) return;                       // Day 1: no circle
+
+  const { x, y, w, h } = entry.mark;
+  placeInScene(pencil, { x: x - w / 2, y: y - h / 2, w, h });
+
+  // Draw the SVG in the object's own proportions (scene pixels), so the loop isn't squashed
+  const W = (w / 100) * SCENE.width;
+  const H = (h / 100) * SCENE.height;
+  const pts = PENCIL_LOOP.map(([px, py]) => `${(px / 100 * W).toFixed(1)} ${(py / 100 * H).toFixed(1)}`);
+  let d = `M ${pts[0]}`;
+  for (let i = 1; i < pts.length; i += 3) d += ` C ${pts[i]}, ${pts[i + 1]}, ${pts[i + 2]}`;
+
+  const svg = pencil.querySelector('svg');
+  svg.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
+  pencil.querySelectorAll('path').forEach(path => path.setAttribute('d', d));
+
+  // Labels on the right, unless the object is near the right edge
+  if (x + w / 2 > 88) pencil.classList.add('pencil--label-left');
+
+  document.getElementById('pencilLabel').textContent = `New today: ${entry.title}. Open today’s note`;
+  pencil.hidden = false;
+  pencil.addEventListener('click', onOpen);
+
+  // Keep the line about 2px wide on screen: 1 scene pixel = (scene width on screen / 2576) px
+  const scene = document.getElementById('scene');
+  const line = pencil.querySelector('.pencil__line');
+  const hit = pencil.querySelector('.pencil__hit');
+  new ResizeObserver(() => {
+    const unit = SCENE.width / scene.offsetWidth;   // scene pixels per screen pixel
+    line.setAttribute('stroke-width', (2 * unit).toFixed(2));
+    hit.setAttribute('stroke-width', (22 * unit).toFixed(2));   // a fat, invisible click area
+  }).observe(scene);
+}
+
 function setupNote(currentDay) {
   const entry = DAYS[currentDay - 1];
-  const sparkle = document.getElementById('sparkle');
   const note = document.getElementById('note');
   const tab = document.getElementById('noteTab');
   const close = document.getElementById('noteClose');
 
-  // Put the sparkle on today's new thing
-  sparkle.style.setProperty('--x', entry.spot.x + '%');
-  sparkle.style.setProperty('--y', entry.spot.y + '%');
-  document.getElementById('sparkleLabel').textContent = `Open today’s note: ${entry.title}`;
-  sparkle.hidden = false;
-
   // Fill the note: handwritten date + title, then the printed text
-  document.getElementById('noteDate').textContent = formatDateFrench(dateOfDay(currentDay));
+  document.getElementById('noteDate').textContent = formatShortDate(dateOfDay(currentDay));
   document.getElementById('noteTitle').textContent = withFullStop(entry.title);
   document.getElementById('noteText').textContent = entry.text;
   const next = DAYS[currentDay];   // tomorrow's entry (undefined on the last day)
   document.getElementById('noteNext').textContent = next
-    ? `Tomorrow: ${next.day === TOTAL_DAYS ? next.title : lowerFirst(next.title)}.`
+    ? `Tomorrow: ${lowerFirst(next.title)}.`
     : '';
 
   function fold() {
@@ -314,6 +374,10 @@ function setupNote(currentDay) {
     note.focus({ preventScroll: true });
     setFolded(currentDay, false);
   }
+  function open() {
+    if (note.classList.contains('is-folded')) unfold();
+    else note.focus({ preventScroll: true });
+  }
 
   // Start folded if you folded today's note before; otherwise it arrives after the intro
   if (getFolded().includes(currentDay)) {
@@ -325,22 +389,21 @@ function setupNote(currentDay) {
 
   close.addEventListener('click', fold);
   tab.addEventListener('click', unfold);
-  sparkle.addEventListener('click', () => {
-    if (note.classList.contains('is-folded')) unfold();
-    else note.focus({ preventScroll: true });
-  });
   // Esc while the note has focus folds it, like closing a dialog
   note.addEventListener('keydown', event => {
     if (event.key === 'Escape') fold();
   });
+
+  setupPencil(entry, open);
 }
 
 // Small text helpers for the note: "The snow has started" → "The snow has started."
 function withFullStop(text) {
   return /[.!?]$/.test(text) ? text : text + '.';
 }
-// "A corner to read in" → "a corner to read in" (for "Tomorrow: …")
+// "A reading corner" → "a reading corner" (for "Tomorrow: …"), but keep names like "Santa"
 function lowerFirst(text) {
+  if (/^(Santa|Paris)\b/.test(text)) return text;
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
@@ -358,7 +421,78 @@ function setFolded(day, folded) {
 }
 
 
-/* ---------- 8. Panorama on phones ----------
+/* ---------- 8. Wall sconces ----------
+   The two lamps beside the curtains are switches. Each one is an invisible
+   <button> over the lamp: hover makes the glow flicker, click fades in the
+   "off" picture and fades out the glow. Both off = the room dims a little. */
+
+function setupSconces(lights) {
+  const scene = document.getElementById('scene');
+  const offLayer = document.getElementById('sconcesOff');
+  const state = { left: true, right: true };      // true = on
+
+  Object.entries(SCONCES).forEach(([side, sconce]) => {
+    // The "off" picture, invisible until switched off
+    const img = document.createElement('img');
+    img.className = 'sconce-off';
+    img.src = `assets/objects/sconce-${side}-off.webp`;
+    img.alt = '';                                   // decorative: the button says what happens
+    img.decoding = 'async';
+    placeInScene(img, sconce.off);
+    offLayer.appendChild(img);
+
+    // The switch
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sconce';
+    button.style.left = sconce.x + '%';
+    button.style.top = sconce.y + '%';
+    scene.querySelector('.scene__inner').appendChild(button);
+
+    const light = lights[side];
+    const label = () => `Switch the ${side} wall light ${state[side] ? 'off' : 'on'}`;
+    button.setAttribute('aria-label', label());
+    button.setAttribute('aria-pressed', 'false');  // pressed = switched off
+
+    button.addEventListener('pointerenter', () => light.classList.add('is-hover'));
+    button.addEventListener('pointerleave', () => light.classList.remove('is-hover'));
+    button.addEventListener('focus', () => light.classList.add('is-hover'));
+    button.addEventListener('blur', () => light.classList.remove('is-hover'));
+
+    button.addEventListener('click', () => {
+      state[side] = !state[side];
+      light.classList.toggle('is-off', !state[side]);
+      img.classList.toggle('is-shown', !state[side]);
+      button.setAttribute('aria-label', label());
+      button.setAttribute('aria-pressed', String(!state[side]));
+      scene.classList.toggle('is-dim', !state.left && !state.right);
+      clickSound();
+    });
+  });
+}
+
+// A very quiet, tiny "click", made by the browser itself (no sound file).
+// Browsers only allow sound after the visitor has clicked, which is exactly when we play it.
+let audio = null;
+function clickSound() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1400, t);
+    osc.frequency.exponentialRampToValueAtTime(500, t + 0.03);
+    gain.gain.setValueAtTime(0.03, t);                       // very quiet
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.06);
+  } catch { /* no sound, no problem */ }
+}
+
+
+/* ---------- 9. Panorama on phones ----------
    On a portrait screen the room is wider than the screen. The stage is a
    normal horizontal scroll area, so swiping just works. We only:
    a) open it centred on the window, b) keep that spot on resize,
@@ -425,7 +559,7 @@ function setupPanorama() {
 }
 
 
-/* ---------- 9. Snow ----------
+/* ---------- 10. Snow ----------
    Each flake has a depth "z" from 0 (far) to 1 (near).
    Far flakes: small, faint, slow. Near flakes: bigger, brighter, faster.
    Every flake also sways left-right on its own sine wave.            */
@@ -513,14 +647,20 @@ function setupSnow(isNew) {
 }
 
 
-/* ---------- 10. Start ---------- */
+/* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
 
-GLOWS.forEach(addGlow);
+// Light every lamp; keep the two sconces' lights so their switches can reach them
+const sconceLights = {};
+GLOWS.forEach(glow => {
+  const light = addGlow(glow);
+  if (glow.sconce) sconceLights[glow.sconce] = light;
+});
 buildLayers(currentDay);
 buildInterface(currentDay, isPreview);
 setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
 buildCalendar(currentDay);
 setupNote(currentDay);
+setupSconces(sconceLights);
 setupPanorama();
