@@ -181,6 +181,69 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   mask-repeat: no-repeat;
 }
 
+/* Day 1: the steamy window. Same box and same mask as the snow, so the fog only
+   sits on the glass. Unlike the snow it takes the pointer: dragging on it wipes.
+   touch-action: none = on a phone, a drag that starts here draws instead of
+   panning the room (everywhere else, swiping still pans). */
+.fog {
+  position: absolute;
+  display: block;
+  mask-image: url("assets/window-mask.png");
+  mask-mode: luminance;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  touch-action: none;
+  cursor: crosshair;
+  animation: fade-in 2s var(--ease) 0.6s backwards;
+}
+.fog[hidden] { display: none; }
+
+/* The hint, handwritten on the glass. Gone after the first stroke. */
+.window-hint {
+  position: absolute;
+  left: 50.47%;                   /* the centre of the glass */
+  top: 30%;
+  translate: -50% -50%;
+  rotate: -4deg;
+  font-family: var(--font-hand);
+  font-size: clamp(0.9375rem, 1.15vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--cream);
+  text-shadow: 0 1px 12px var(--shade);
+  white-space: nowrap;
+  pointer-events: none;           /* strokes go through it, to the glass */
+  animation: fade-in 1s var(--ease) 2.2s backwards;
+  transition: opacity 0.6s var(--ease);
+}
+.window-hint[hidden] { display: none; }
+.window-hint.is-gone { opacity: 0; }
+
+/* "save my window": a quiet text button on the wall just under the glass */
+.save-window {
+  position: absolute;
+  left: 50.47%;
+  top: 71%;
+  translate: -50% 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.125rem;
+  color: var(--cream);
+  white-space: nowrap;
+  text-shadow: 0 1px 10px var(--shade);
+  text-decoration: underline var(--cream-30);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  animation: fade-in 0.6s var(--ease) backwards;
+  transition: text-decoration-color 0.2s var(--ease);
+}
+.save-window[hidden] { display: none; }
+.save-window:hover { text-decoration-color: var(--cream); }
+.save-window:focus-visible { outline: 1px solid var(--cream); outline-offset: 2px; }
+
 /* On Day 1 the snow is the "new thing", so it fades in like an object */
 .snow.is-new { animation: fade-in 2.4s var(--ease) 0.4s both; }
 

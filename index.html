@@ -44,6 +44,9 @@
         <!-- Snow: a canvas over the window glass, masked so flakes only show behind the glass -->
         <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
+        <!-- Day 1: condensation on the glass (same mask as the snow). Drag on it to wipe it clear. -->
+        <canvas class="fog" id="fog" aria-hidden="true" hidden></canvas>
+
         <!-- Objects from previous days + today's new one (filled in by script.js) -->
         <div class="layers" id="layers"></div>
 
@@ -64,6 +67,10 @@
           <span class="pencil__new" aria-hidden="true">new</span>
           <span class="visually-hidden" id="pencilLabel">Open today's note</span>
         </button>
+        <!-- Day 1: a handwritten hint on the glass, and the button that keeps what you wrote -->
+        <p class="window-hint" id="windowHint" aria-hidden="true" hidden>write on the window</p>
+        <button class="save-window" id="saveWindow" type="button" hidden>save my window</button>
+
         <!-- (The two wall-light switches are added here by script.js) -->
       </div>
     </div>

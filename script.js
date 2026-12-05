@@ -403,6 +403,7 @@ function setupNote(currentDay) {
     const autoFold = () => { if (!reading) fold(false); };
     setTimeout(autoFold, 1200 + 6000);              // 1.2s intro + 6s on screen
     document.addEventListener('room:swiped', autoFold, { once: true });
+    document.addEventListener('window:wrote', autoFold, { once: true });
   }
   // Esc while the note has focus folds it, like closing a dialog
   note.addEventListener('keydown', event => {
@@ -679,6 +680,400 @@ function setupSnow(isNew) {
 }
 
 
+/* ---------- 10b. Day 1: a steamy window you can write on ----------
+   Three canvases work together:
+   - texture (off screen): the condensation itself. A blurred copy of the street,
+     a milky cream layer (thicker at the edges and the bottom, where it gathers)
+     and a little grain. Built once per size.
+   - wipe (off screen): where a fingertip has wiped. Opaque = clear glass.
+   - fog (on screen): texture minus wipe. Redrawn only while something changes.
+   After the last stroke the wipe slowly fades (~20s), so the fog comes back.  */
+
+const WROTE_KEY = 'librairie-de-noel:wrote-on-window';
+const FOG_HOLD = 1200;        // ms the writing stays sharp after the last stroke
+const FOG_REGROW = 20000;     // ms for the fog to cover it again
+
+function setupFog(currentDay) {
+  const canvas = document.getElementById('fog');
+  const ctx = canvas.getContext('2d');
+  const snow = document.getElementById('snow');
+  const base = document.querySelector('.scene__base');
+  const hint = document.getElementById('windowHint');
+  const save = document.getElementById('saveWindow');
+  const tokens = getComputedStyle(document.documentElement);
+  const cream = tokens.getPropertyValue('--cream').trim();
+  const cream70 = tokens.getPropertyValue('--cream-70').trim();
+  const plum = tokens.getPropertyValue('--plum').trim();
+
+  placeInScene(canvas, WINDOW_GLASS);
+  canvas.hidden = false;
+
+  const texture = document.createElement('canvas');
+  const wipe = document.createElement('canvas');
+  const wctx = wipe.getContext('2d');
+  let dpr = 1;
+  let wiped = false;              // is anything wiped right now?
+  let lastStroke = -Infinity;     // when the finger last moved
+
+  // How clear the wiped parts are: 1 = fully clear, 0 = fogged over again.
+  // Eased (slow start, slow end); with reduced motion it simply returns, linearly.
+  function clearness(now) {
+    const t = clamp((now - lastStroke - FOG_HOLD) / FOG_REGROW, 0, 1);
+    return reduceMotion ? 1 - t : 1 - t * t * (3 - 2 * t);
+  }
+
+  // --- The fog texture ---
+  function buildTexture() {
+    const w = canvas.width, h = canvas.height;
+    texture.width = w;
+    texture.height = h;
+    const t = texture.getContext('2d');
+
+    // 1. The street, out of focus: shrink it a lot, then scale it back up
+    //    in two steps (a cheap, smooth blur that works in every browser, iOS too).
+    const sx = base.naturalWidth * WINDOW_GLASS.x / 100;
+    const sy = base.naturalHeight * WINDOW_GLASS.y / 100;
+    const sw = base.naturalWidth * WINDOW_GLASS.w / 100;
+    const sh = base.naturalHeight * WINDOW_GLASS.h / 100;
+    const tiny = sizedCanvas(Math.max(8, w / 24), Math.max(8, h / 24));
+    tiny.getContext('2d').drawImage(base, sx, sy, sw, sh, 0, 0, tiny.width, tiny.height);
+    const mid = sizedCanvas(w / 6, h / 6);
+    mid.getContext('2d').drawImage(tiny, 0, 0, mid.width, mid.height);
+    t.globalAlpha = 0.35;
+    t.drawImage(mid, 0, 0, w, h);
+
+    // 2. The milky layer: cream, a little thicker at the edges and the bottom
+    t.globalAlpha = 1;
+    t.fillStyle = rgbaFromHex(cream, 0.3);
+    t.fillRect(0, 0, w, h);
+    const edges = t.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.25, w / 2, h * 0.45, Math.max(w, h) * 0.65);
+    edges.addColorStop(0, rgbaFromHex(cream, 0));
+    edges.addColorStop(1, rgbaFromHex(cream, 0.12));
+    t.fillStyle = edges;
+    t.fillRect(0, 0, w, h);
+    const bottom = t.createLinearGradient(0, h * 0.65, 0, h);
+    bottom.addColorStop(0, rgbaFromHex(cream, 0));
+    bottom.addColorStop(1, rgbaFromHex(cream, 0.12));
+    t.fillStyle = bottom;
+    t.fillRect(0, h * 0.65, w, h * 0.35);
+
+    // 3. Grain: tiny light and dark specks, so it reads as a surface, not a tint
+    t.fillStyle = t.createPattern(makeGrain(cream), 'repeat');
+    t.fillRect(0, 0, w, h);
+
+    // 4. Behind the curtains, low on both sides, the window mask is rough and blocky.
+    //    The faint snow hides that, a milky fog doesn't, so the fog fades out there.
+    const cut = sizedCanvas(w, h);
+    const c = cut.getContext('2d');
+    const sides = c.createLinearGradient(0, 0, w, 0);
+    sides.addColorStop(0, '#000');
+    sides.addColorStop(0.2, '#000');
+    sides.addColorStop(0.255, 'transparent');
+    sides.addColorStop(0.745, 'transparent');
+    sides.addColorStop(0.8, '#000');
+    sides.addColorStop(1, '#000');
+    c.fillStyle = sides;
+    c.fillRect(0, 0, w, h);
+    const low = c.createLinearGradient(0, h * 0.36, 0, h * 0.46);   // only the lower part
+    low.addColorStop(0, 'transparent');
+    low.addColorStop(1, '#000');
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = low;
+    c.fillRect(0, 0, w, h);
+    t.globalCompositeOperation = 'destination-out';
+    t.drawImage(cut, 0, 0);
+    t.globalCompositeOperation = 'source-over';
+  }
+
+  // --- Drawing the fog on screen ---
+  function render(now) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(texture, 0, 0);
+    if (!wiped) return;
+
+    const c = clearness(now);
+    if (c <= 0) {                                     // fully fogged again: forget the wipe
+      wctx.clearRect(0, 0, wipe.width, wipe.height);
+      wiped = false;
+      return;
+    }
+    ctx.globalCompositeOperation = 'destination-out'; // cut the wiped parts out of the fog
+    ctx.globalAlpha = c;
+    ctx.drawImage(wipe, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  // Only animate while there's something to animate
+  let looping = false;
+  function loop(now) {
+    render(now);
+    if (wiped) requestAnimationFrame(loop);
+    else looping = false;
+  }
+  function startLoop() {
+    if (!looping) { looping = true; requestAnimationFrame(loop); }
+  }
+
+  // Before a new stroke, "bake" how far the old writing has already fogged over,
+  // so it doesn't jump back to fully clear when the new stroke resets the timer.
+  function bake(now) {
+    const c = clearness(now);
+    if (!wiped || c >= 1) return;
+    wctx.globalCompositeOperation = 'destination-in';  // keeps the wipe, times c
+    wctx.globalAlpha = c;
+    wctx.fillRect(0, 0, wipe.width, wipe.height);
+    wctx.globalCompositeOperation = 'source-over';
+    wctx.globalAlpha = 1;
+  }
+
+  // --- The fingertip: a soft round brush with a feathered edge ---
+  const brush = sizedCanvas(64, 64);
+  const b = brush.getContext('2d');
+  const soft = b.createRadialGradient(32, 32, 0, 32, 32, 32);
+  soft.addColorStop(0, 'rgba(0,0,0,1)');
+  soft.addColorStop(0.55, 'rgba(0,0,0,0.9)');
+  soft.addColorStop(1, 'rgba(0,0,0,0)');
+  b.fillStyle = soft;
+  b.fillRect(0, 0, 64, 64);
+
+  const coarse = window.matchMedia('(pointer: coarse)');
+  function brushSize() {                              // in canvas pixels; the soft edge adds a bit
+    return (coarse.matches ? 22 : 28) * dpr * 1.3;
+  }
+  function stamp(x, y) {
+    const d = brushSize();
+    wctx.drawImage(brush, x - d / 2, y - d / 2, d, d);
+  }
+  let px = 0, py = 0;
+  function strokeTo(x, y) {                           // stamp along the line, so fast moves stay smooth
+    const dist = Math.hypot(x - px, y - py);
+    const step = Math.max(1, brushSize() * 0.15);
+    for (let i = step; i < dist; i += step) {
+      stamp(px + (x - px) * i / dist, py + (y - py) * i / dist);
+    }
+    stamp(x, y);
+    px = x;
+    py = y;
+  }
+  function toCanvas(e) {                              // pointer position → canvas pixels
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * canvas.width, (e.clientY - r.top) / r.height * canvas.height];
+  }
+
+  let drawing = false;
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const now = performance.now();
+    bake(now);
+    drawing = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}   // keep the stroke even outside the glass
+    [px, py] = toCanvas(e);
+    stamp(px, py);
+    wiped = true;
+    lastStroke = now;
+    ready = null;                                     // the old picture is out of date
+    startLoop();
+    firstStroke();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const many = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (many.length ? many : [e]).forEach(ev => strokeTo(...toCanvas(ev)));
+    lastStroke = performance.now();
+  });
+  function endStroke() {
+    if (!drawing) return;
+    drawing = false;
+    lastStroke = performance.now();
+    prepareImage();
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  // iOS: make extra sure a drag on the glass never scrolls the room
+  canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  // --- Size: match the canvas to its box (sharp on retina, max 2×) ---
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.offsetWidth * dpr);
+    const h = Math.round(canvas.offsetHeight * dpr);
+    if (!w || !h || (w === canvas.width && h === canvas.height)) return;
+    const old = wiped ? copyCanvas(wipe) : null;      // keep the writing, stretched to the new size
+    canvas.width = wipe.width = w;
+    canvas.height = wipe.height = h;
+    if (old) wctx.drawImage(old, 0, 0, w, h);
+    buildTexture();
+    render(performance.now());
+  }
+
+  // The blur needs the room picture, so wait until it's decoded
+  (base.decode ? base.decode() : Promise.resolve())
+    .catch(() => {})
+    .then(() => {
+      new ResizeObserver(resize).observe(canvas);
+      resize();                                       // don't wait for the observer's first call
+    });
+
+  // --- The first time: a handwritten hint; after the first stroke, the save button ---
+  let started = false;
+  try { if (!localStorage.getItem(WROTE_KEY)) hint.hidden = false; } catch { hint.hidden = false; }
+  function firstStroke() {
+    if (started) return;
+    started = true;
+    try { localStorage.setItem(WROTE_KEY, '1'); } catch {}
+    hint.classList.add('is-gone');
+    setTimeout(() => { hint.hidden = true; }, 600);
+    save.hidden = false;
+    document.dispatchEvent(new CustomEvent('window:wrote'));   // on phones the note folds away
+  }
+
+  /* --- "save my window": a 1080×1920 story picture ---
+     The window (room picture + the snow as it is now + the fog with the
+     writing) centred on night plum, the shop name and the date under it.
+     Every image is from this site, so the canvas can be exported. */
+  const maskImg = new Image();
+  maskImg.src = 'assets/window-mask.png';
+  let glassMask = null;
+  function getGlassMask() {                           // the mask is greyscale: turn white into "opaque"
+    if (glassMask) return glassMask;
+    const c = sizedCanvas(maskImg.naturalWidth, maskImg.naturalHeight);
+    const m = c.getContext('2d');
+    m.drawImage(maskImg, 0, 0);
+    const img = m.getImageData(0, 0, c.width, c.height);
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i + 3] = img.data[i];
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+    }
+    m.putImageData(img, 0, 0);
+    return (glassMask = c);
+  }
+
+  const dateText = formatShortDate(dateOfDay(currentDay));            // "5 December"
+  const fileName = `librairie-de-noel-${dateText.toLowerCase().replace(/\s+/g, '-')}.png`;
+
+  async function renderStory() {
+    await Promise.all([
+      document.fonts.load('92px Gloock'),
+      document.fonts.load('italic 52px "Instrument Serif"'),
+      maskImg.decode().catch(() => {}),
+    ]);
+    const W = 1080, H = 1920;
+    const out = sizedCanvas(W, H);
+    const o = out.getContext('2d');
+    o.fillStyle = plum;
+    o.fillRect(0, 0, W, H);
+
+    // The window: the glass plus a little of its frame around it
+    const nx = base.naturalWidth / 100, ny = base.naturalHeight / 100;
+    const gx = WINDOW_GLASS.x * nx, gy = WINDOW_GLASS.y * ny;
+    const gw = WINDOW_GLASS.w * nx, gh = WINDOW_GLASS.h * ny;
+    const frame = gw * 0.06;
+    const sw = gw + frame * 2, sh = gh + frame * 2;
+    const dw = 860, dh = dw * sh / sw, k = dw / sw;   // k: room pixels → story pixels
+    const dx = (W - dw) / 2, dy = 200;                // clear of Instagram's top and bottom bars
+    o.drawImage(base, gx - frame, gy - frame, sw, sh, dx, dy, dw, dh);
+
+    // Snow + fog, cut to the glass like on the page
+    const glass = sizedCanvas(gw * k, gh * k);
+    const g = glass.getContext('2d');
+    g.drawImage(snow, 0, 0, glass.width, glass.height);
+    g.drawImage(canvas, 0, 0, glass.width, glass.height);
+    if (maskImg.naturalWidth) {
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(getGlassMask(), 0, 0, glass.width, glass.height);
+    }
+    o.drawImage(glass, dx + frame * k, dy + frame * k);
+
+    // The shop name and the date
+    o.textAlign = 'center';
+    o.fillStyle = cream;
+    o.font = '92px Gloock';
+    o.fillText('Librairie de Noël', W / 2, dy + dh + 140);
+    o.fillStyle = cream70;
+    o.font = 'italic 52px "Instrument Serif"';
+    o.fillText(dateText, W / 2, dy + dh + 215);
+
+    return new Promise(resolve => out.toBlob(resolve, 'image/png'));
+  }
+
+  // The picture is made just after each stroke, while the writing is clearest.
+  // That way a phone can open the share sheet the moment the button is tapped.
+  let ready = null, prepTimer = 0;
+  function prepareImage() {
+    clearTimeout(prepTimer);
+    prepTimer = setTimeout(() => { ready = renderStory(); }, 300);
+  }
+
+  save.addEventListener('click', async () => {
+    const blob = await (ready || renderStory());
+    if (!blob) return;
+    const file = new File([blob], fileName, { type: 'image/png' });
+
+    // Phones: the share sheet, so it can go straight into a story
+    if (coarse.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return confirmSaved();
+      } catch (err) {
+        if (err.name === 'AbortError') return;      // they closed the share sheet
+      }
+    }
+    // Everywhere else: a plain download
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    confirmSaved();
+  });
+
+  function confirmSaved() {
+    save.textContent = 'saved';
+    setTimeout(() => { save.textContent = 'save my window'; }, 2000);
+  }
+}
+
+// Small canvas helpers
+function sizedCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+function copyCanvas(source) {
+  const c = sizedCanvas(source.width, source.height);
+  c.getContext('2d').drawImage(source, 0, 0);
+  return c;
+}
+// "#f4ead8" + 0.3 → "rgba(244, 234, 216, 0.3)" (canvas gradients need the alpha inside the colour)
+function rgbaFromHex(hex, alpha) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+// A 96×96 tile of faint light and dark specks
+function makeGrain(lightHex) {
+  const tile = sizedCanvas(96, 96);
+  const t = tile.getContext('2d');
+  const img = t.createImageData(96, 96);
+  const n = parseInt(lightHex.replace('#', ''), 16);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const light = Math.random() < 0.5;
+    img.data[i] = light ? (n >> 16) & 255 : 0;
+    img.data[i + 1] = light ? (n >> 8) & 255 : 0;
+    img.data[i + 2] = light ? n & 255 : 0;
+    img.data[i + 3] = Math.random() * (light ? 26 : 16);
+  }
+  t.putImageData(img, 0, 0);
+  return tile;
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -692,6 +1087,7 @@ GLOWS.forEach(glow => {
 buildLayers(currentDay);
 buildInterface(currentDay, isPreview);
 setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
+if (currentDay === 1) setupFog(currentDay);   // Day 1's interaction: write on the steamy window
 buildCalendar(currentDay);
 setupNote(currentDay);
 setupSconces(sconceLights);
