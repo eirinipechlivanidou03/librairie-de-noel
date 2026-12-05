@@ -573,24 +573,27 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* A small piece of paper, slightly crooked, held by a strip of tape.
    It's part of the page (not a modal): the room stays usable behind it. */
 .note {
+  /* Where the note is clicked open: bottom-left, just above the calendar and its
+     tab (left aligned with them). script.js measures the calendar's height
+     into --calendar-h. The window and the bottom-right corner stay clear. */
+  --fold-from: translate(122px, 92px);   /* roughly where the tab sits, seen from the note's corner */
   position: fixed;
-  /* Lifted off the corner, so the Netlify badge below it stays visible */
-  right: max(32px, env(safe-area-inset-right));
-  bottom: 96px;
+  left: max(var(--edge), env(safe-area-inset-left));
+  bottom: calc(var(--edge-bottom) + var(--calendar-h, 150px) + 16px);
   width: 340px;
   padding: 30px 26px 22px;
   background: var(--paper);
   color: var(--ink);
   rotate: 2deg;
-  transform-origin: 0 100%;       /* it folds towards the bottom-left, where its tab waits */
+  transform-origin: 0 100%;       /* it unfolds from its bottom-left corner, by the tab */
   outline: none;
   /* a paper shadow: one tight contact line + one soft cast shadow */
   box-shadow:
     0 1px 1px var(--paper-shadow),
     0 14px 28px -10px var(--paper-shadow);
   transition:
-    opacity 0.35s var(--ease),
-    transform 0.45s var(--ease),
+    opacity 0.2s var(--ease),
+    transform 0.35s var(--ease),
     visibility 0s;
 }
 .note:focus-visible { outline: 1px solid var(--ink-70); outline-offset: -6px; }
@@ -602,16 +605,17 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   from { opacity: 0; transform: translateY(16px); }
 }
 
-/* Folded away: shrinks towards the tab by the calendar */
+/* Folded: small and tucked into the tab. Unfolding transitions from here to the
+   normal state (a short scale + rotate into its 2deg tilt); folding plays it back. */
 .note.is-folded {
   opacity: 0;
-  transform: scale(0.25) rotate(8deg);
+  transform: var(--fold-from) scale(0.15) rotate(-8deg);
   visibility: hidden;             /* also takes it out of the Tab order */
   pointer-events: none;
   transition:
-    opacity 0.35s var(--ease),
-    transform 0.45s var(--ease),
-    visibility 0s 0.45s;
+    opacity 0.2s var(--ease) 0.15s,
+    transform 0.35s var(--ease),
+    visibility 0s 0.35s;
 }
 
 /* The tape: a pseudo-element, so there's no extra markup */
@@ -745,14 +749,13 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   /* The note: smaller, just above the calendar (its height is measured by
      script.js into --calendar-h), and never taller than ~40% of the screen */
   .note {
-    left: max(var(--edge), env(safe-area-inset-left));
-    right: auto;
-    bottom: calc(var(--edge-bottom) + var(--calendar-h, 140px) + 16px);
+    --fold-from: translate(62px, 84px);   /* the tab, seen from the centred note's corner */
+    left: 0;
+    right: 0;
+    margin-inline: auto;          /* centred horizontally */
     width: min(300px, calc(100% - 40px));
     max-height: 40svh;
     padding: 22px 18px 14px;
-    rotate: -1deg;
-    transform-origin: 0 100%;
   }
   .note-tab__paper { font-size: 1rem; padding: 6px 18px 6px 12px; }
 
