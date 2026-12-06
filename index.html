@@ -44,7 +44,7 @@
         <!-- Snow: a canvas over the window glass, masked so flakes only show behind the glass -->
         <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
-        <!-- Day 1: condensation on the glass (same mask as the snow). Drag on it to wipe it clear. -->
+        <!-- Condensation on the glass (same mask as the snow). Drag on it to wipe it clear. -->
         <canvas class="fog" id="fog" aria-hidden="true" hidden></canvas>
 
         <!-- Objects from previous days + today's new one (filled in by script.js) -->
@@ -58,16 +58,15 @@
         <!-- With both sconces off, the room dims a little (everything except the window glass) -->
         <div class="room-dim" aria-hidden="true"></div>
 
-        <!-- A pencil loop around today's new object, with a handwritten "new" -->
-        <button class="pencil" id="pencil" type="button" hidden>
-          <svg aria-hidden="true">
-            <path class="pencil__hit" pathLength="1"/>
-            <path class="pencil__line" pathLength="1"/>
-          </svg>
-          <span class="pencil__new" aria-hidden="true">new</span>
-          <span class="visually-hidden" id="pencilLabel">Open today's note</span>
-        </button>
-        <!-- Day 1: a handwritten hint on the glass, and a postage stamp stuck on the
+        <!-- Things you can touch on the side table: the candle (from day 4) and the cup (from day 5) -->
+        <div class="steam" id="steam" aria-hidden="true" hidden>
+          <span class="steam__wisp"></span><span class="steam__wisp"></span><span class="steam__wisp"></span>
+        </div>
+
+        <!-- From day 2: hidden bookmarks in four books on the shelves (filled in by script.js) -->
+        <div class="bookmarks" id="bookmarks"></div>
+
+        <!-- Every day: a handwritten hint on the glass, and a postage stamp stuck on the
              glass that turns what you wrote into a postcard -->
         <p class="window-hint" id="windowHint" aria-hidden="true" hidden>write on the window</p>
         <button class="postcard" id="saveWindow" type="button" aria-label="Turn your window into a postcard" hidden>
@@ -136,13 +135,23 @@
 
   <!-- ============ TODAY'S NOTE FROM THE BOOKSELLER ============
        Always on screen (not a modal). role="note" + a label tells screen readers what it is.
-       tabindex="-1" lets the pencil circle send keyboard focus here. -->
+       tabindex="-1" lets script.js send keyboard focus here when it unfolds. -->
   <aside class="note" id="note" role="note" aria-labelledby="noteTitle" tabindex="-1">
     <button class="note__close" id="noteClose" type="button" aria-label="Fold today’s note away">close</button>
     <p class="note__date" id="noteDate"></p>
     <h2 class="note__title" id="noteTitle"></h2>
     <p class="note__text" id="noteText"></p>
     <p class="note__next" id="noteNext"></p>
+  </aside>
+
+  <!-- ============ A HIDDEN BOOKMARK'S NOTE ============
+       Same paper as today's note, opened from a book on the shelves. -->
+  <aside class="note bookmark-note" id="bookmarkNote" role="note" aria-labelledby="bookmarkTitle" tabindex="-1" hidden>
+    <button class="note__close" id="bookmarkClose" type="button" aria-label="Put the bookmark back">close</button>
+    <p class="note__date">tucked between the pages</p>
+    <h2 class="note__title" id="bookmarkTitle"></h2>
+    <p class="note__text" id="bookmarkText"></p>
+    <p class="note__next" id="bookmarkBy"></p>
   </aside>
 
 

@@ -4,7 +4,7 @@
    2. Base         7. Tear-off calendar
    3. Stage/scene  8. The bookseller's note
    4. Layers       9. Phones
-   5. Snow, lights, sconces, pencil   10. Intro + reduced motion
+   5. Snow, lights, sconces, table, bookmarks   10. Intro + reduced motion
    ========================================================= */
 
 /* ---------- 1. Tokens: every colour, font and timing lives here ---------- */
@@ -167,7 +167,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   }
 }
 
-/* ---------- 5. Snow, lights, sconces, pencil circle ---------- */
+/* ---------- 5. Snow, lights, sconces, side table, bookmarks ---------- */
 
 /* The canvas covers the window glass area (position set by script.js).
    The mask is an alpha PNG: opaque = the glass (show), transparent = frame,
@@ -186,7 +186,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   mask-repeat: no-repeat;
 }
 
-/* Day 1: the steamy window. Same box and same mask as the snow, so the fog only
+/* The steamy window (every day). Same box and same mask as the snow, so the fog only
    sits on the glass. Unlike the snow it takes the pointer: dragging on it wipes.
    touch-action: none = on a phone, a drag that starts here draws instead of
    panning the room (everywhere else, swiping still pans). */
@@ -414,76 +414,132 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .scene.is-dim .room-dim { opacity: 1; }
 
-/* ---------- The pencil circle around today's new object ---------- */
+/* ---------- The side table: the candle (from day 4) and the cup (from day 5) ---------- */
 
-/* The button covers the object's box, but only the pencil line and the word
-   "new" catch clicks, so the rest of the object (and the sconces) stay clickable. */
-.pencil {
+/* Invisible buttons over the candle and the cup (positions set by script.js) */
+.table-spot {
   position: absolute;
+  width: 2.4%;
+  height: 5.5%;
+  min-width: 44px;
+  min-height: 44px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 40%;
+  background: none;
+  cursor: pointer;
+}
+.table-spot:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 2px; }
+
+/* Blowing the candle out: the painted flame is darkened right where it sits
+   (a soft-edged patch that dims what's behind it), and a thread of smoke rises */
+.candle-out {
+  position: absolute;
+  width: 1.1%;
+  height: 3%;
+  translate: -50% -50%;
+  -webkit-backdrop-filter: brightness(0.3) saturate(0.4);
+  backdrop-filter: brightness(0.3) saturate(0.4);
+  -webkit-mask-image: radial-gradient(closest-side, var(--plum) 55%, transparent);
+  mask-image: radial-gradient(closest-side, var(--plum) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+}
+.candle-out.is-out { opacity: 1; }
+
+/* Steam: three soft wisps over the cup. They drift up slowly all the time;
+   with a hand over the cup (hover, focus or a tap) they rise higher and faster.
+   With reduced motion they stay still, as a faint haze. */
+.steam,
+.smoke {
+  position: absolute;
+  width: 2.2%;
+  height: 7%;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+.steam[hidden] { display: none; }
+.steam__wisp {
+  position: absolute;
+  bottom: 0;
+  left: 35%;
+  width: 30%;
+  height: 55%;
+  border-radius: 50%;
+  background: var(--cream-30);
+  filter: blur(3px);
+  opacity: 0.35;
+  animation: rise var(--steam-speed, 4.2s) ease-out infinite;
+}
+.steam__wisp:nth-child(2) { left: 18%; animation-delay: -1.4s; }
+.steam__wisp:nth-child(3) { left: 52%; animation-delay: -2.8s; }
+.steam.is-strong { --steam-speed: 2.6s; --steam-rise: -120%; --steam-alpha: 0.75; }
+
+@keyframes rise {
+  0%   { opacity: 0;   transform: translateY(0) scaleX(1); }
+  30%  { opacity: var(--steam-alpha, 0.45); }
+  100% { opacity: 0;   transform: translateY(var(--steam-rise, -70%)) scaleX(1.6); }
+}
+
+/* The candle's smoke: one wisp, once, when it's blown out */
+.smoke { height: 5%; }
+.smoke .steam__wisp { opacity: 0; animation: none; }
+.smoke.is-puffing .steam__wisp { animation: rise 2.2s ease-out 1 both; }
+
+/* ---------- Hidden bookmarks in four books (from day 2) ---------- */
+
+/* An invisible button over one book spine (position set by script.js).
+   At least 44px, even though a spine is narrower. */
+.bookmark {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  translate: -50% 0;
   padding: 0;
   border: 0;
   background: none;
-  pointer-events: none;
   cursor: pointer;
 }
-.pencil[hidden] { display: none; }
-.pencil svg {
+.bookmark:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 2px; }
+
+/* The ribbon waits inside the book: a window just above the spine's top
+   (overflow hidden) that it slides up into, about 12px */
+.bookmark__slot {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;             /* the loop overshoots its box a little, like a real one */
+  bottom: 100%;
+  left: 50%;
+  width: 8px;
+  height: 14px;
+  translate: -50% 0;
+  overflow: hidden;
+  pointer-events: none;
 }
+.bookmark__ribbon {
+  display: block;
+  width: 8px;
+  height: 14px;
+  color: var(--binding);
+  transform: translateY(100%);
+  transition: transform 0.35s var(--ease);
+}
+.bookmark:hover .bookmark__ribbon,
+.bookmark:focus-visible .bookmark__ribbon,
+.bookmark[aria-expanded="true"] .bookmark__ribbon { transform: none; }
 
-/* The visible line: a pencil stroke in cream. pathLength="1" in the HTML lets us
-   say "the whole line" = 1, so dash 1 + offset 1 → 0 draws it from start to end. */
-.pencil__line {
-  fill: none;
-  stroke: var(--cream-85);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: draw 1.6s cubic-bezier(0.45, 0.05, 0.3, 1) 1.4s backwards;
-  transition: stroke 0.2s var(--ease);
-}
-@keyframes draw { from { stroke-dashoffset: 1; } }
-
-/* A fat invisible copy of the line: the actual click target */
-.pencil__hit {
-  fill: none;
-  stroke: transparent;
-  pointer-events: stroke;
-}
-
-.pencil__new {
-  position: absolute;
-  top: 0;
-  right: 0;
-  translate: 70% -40%;
-  rotate: -10deg;
-  font-family: var(--font-hand);
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  color: var(--cream-85);
-  text-shadow: 0 1px 8px var(--shade);
-  white-space: nowrap;
-  pointer-events: auto;
-  animation: fade-in 0.6s var(--ease) 2.8s backwards;
-}
-.pencil--label-left .pencil__new {
+/* The bookmark's note: the same paper as today's note, placed next to the book */
+.note.bookmark-note {
+  left: auto;                     /* left / top are set by script.js, next to the book */
   right: auto;
-  left: 0;
-  translate: -70% -40%;
-  rotate: 8deg;
+  bottom: auto;
+  margin: 0;
+  z-index: 5;
+  width: 280px;
+  rotate: -1.5deg;
+  animation: fade-in 0.35s var(--ease) backwards;
 }
-
-.pencil:hover .pencil__line,
-.pencil:focus-visible .pencil__line { stroke: var(--cream); }
-.pencil:focus-visible {
-  outline: 1.5px dashed var(--cream-70);
-  outline-offset: 8px;
-}
+.bookmark-note .note__text { font-size: 1.0625rem; }
 
 /* ---------- 6. Interface: title + counter (top) ---------- */
 
