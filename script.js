@@ -308,6 +308,8 @@ function setupNote(currentDay) {
   document.getElementById('noteTitle').textContent = withFullStop(entry.title);
   document.getElementById('noteText').textContent = entry.text;
   const next = DAYS[currentDay];   // tomorrow's entry (undefined on the last day)
+  // From day 2, a whispered hint about the bookmarks at the end of the note
+  document.getElementById('notePsst').hidden = currentDay < 2;
   document.getElementById('noteNext').textContent = next
     ? `Tomorrow: ${lowerFirst(next.title)}.`
     : '';
@@ -1152,10 +1154,18 @@ const TABLE = {
 };
 
 function setupTable(currentDay) {
+  if (currentDay < 2) return;                          // the table arrives with the reading corner
   const inner = document.querySelector('.scene__inner');
 
+  // Always on, from day 2: the candle flame glows and flickers, the cup steams
+  const glow = addGlow({ x: TABLE.flame.x, y: TABLE.flame.y, size: 3.2, speed: 3.7, delay: 0 });
+  glow.classList.add('light--candle');
+  const steam = document.getElementById('steam');
+  placeInScene(steam, TABLE.cup);
+  steam.hidden = false;
+
+  // Day 4 on: click the candle to blow it out, and again to light it
   if (currentDay >= 4) {
-    const glow = addGlow({ x: TABLE.flame.x, y: TABLE.flame.y, size: 3.6, speed: 2.4, delay: 0 });
     const out = document.createElement('span');
     out.className = 'candle-out';
     placeInScene(out, TABLE.flame);
@@ -1183,11 +1193,8 @@ function setupTable(currentDay) {
     inner.append(out, smoke, button);
   }
 
+  // Day 5 on: a hand over the cup makes the steam rise a little more
   if (currentDay >= 5) {
-    const steam = document.getElementById('steam');
-    placeInScene(steam, TABLE.cup);
-    steam.hidden = false;
-
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'table-spot';
@@ -1236,7 +1243,7 @@ const BOOKMARKS = [
   { x: 17.95, y: 37.8, h: 7.3,                    // left bookcase, upper shelf
     title: 'Little Women', by: 'Louisa May Alcott, 1868',
     text: '“Christmas won’t be Christmas without any presents.”' },
-  { x: 75.65, y: 39.6, h: 6.6,                    // right bookcase, upper shelf
+  { x: 75.65, y: 39.6, h: 6.6, hint: true,        // right bookcase, upper shelf (its ribbon peeks out)
     title: 'The Gift of the Magi', by: 'O. Henry, 1905',
     text: 'A young couple in New York with almost no money on Christmas Eve. Each secretly sells the thing they treasure most, to buy a present for the other.' },
   { x: 73.9, y: 48.9, h: 6,                       // right bookcase, lower shelf
@@ -1257,7 +1264,7 @@ function setupBookmarks(currentDay) {
   BOOKMARKS.forEach(book => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'bookmark';
+    button.className = book.hint ? 'bookmark bookmark--hint' : 'bookmark';
     button.setAttribute('aria-label', 'Open a hidden bookmark');
     button.setAttribute('aria-expanded', 'false');
     button.style.left = book.x + '%';

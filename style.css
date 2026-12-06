@@ -432,6 +432,22 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .table-spot:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 2px; }
 
+/* The candle (always on from day 2): a small glow that flickers on an irregular
+   rhythm. Uneven keyframes over an odd 3.7s, so it never feels like a loop. */
+.light--candle .glow { animation: candle-flicker 3.7s linear infinite; }
+@keyframes candle-flicker {
+  0%   { opacity: 0.85; transform: scale(1); }
+  9%   { opacity: 0.7;  transform: scale(0.96); }
+  13%  { opacity: 0.95; transform: scale(1.03); }
+  31%  { opacity: 0.8;  transform: scale(0.98); }
+  37%  { opacity: 1;    transform: scale(1.04); }
+  52%  { opacity: 0.74; transform: scale(0.95); }
+  58%  { opacity: 0.9;  transform: scale(1.01); }
+  76%  { opacity: 0.78; transform: scale(0.97); }
+  83%  { opacity: 1;    transform: scale(1.05); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+
 /* Blowing the candle out: the painted flame is darkened right where it sits
    (a soft-edged patch that dims what's behind it), and a thread of smoke rises */
 .candle-out {
@@ -464,8 +480,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .steam__wisp {
   position: absolute;
   bottom: 0;
-  left: 35%;
-  width: 30%;
+  left: 38%;
+  width: 22%;                     /* thin wisps */
   height: 55%;
   border-radius: 50%;
   background: var(--cream-30);
@@ -524,9 +540,26 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   transform: translateY(100%);
   transition: transform 0.35s var(--ease);
 }
+/* The hint: one ribbon always peeks out ~4px and sways now and then
+   (rotate, not transform, so it never fights the slide-up) */
+.bookmark--hint .bookmark__ribbon {
+  transform: translateY(10px);
+  transform-origin: 50% 100%;
+  animation: ribbon-sway 5s ease-in-out infinite;
+}
+@keyframes ribbon-sway {
+  0%, 70%, 100% { rotate: 0deg; }
+  78% { rotate: 7deg; }
+  86% { rotate: -5deg; }
+  93% { rotate: 2deg; }
+}
+/* Phones (no hover): all four peek out a little, so they can be found by tapping */
+@media (hover: none) {
+  .bookmark__ribbon { transform: translateY(9px); }
+}
 .bookmark:hover .bookmark__ribbon,
 .bookmark:focus-visible .bookmark__ribbon,
-.bookmark[aria-expanded="true"] .bookmark__ribbon { transform: none; }
+.bookmark[aria-expanded="true"] .bookmark__ribbon { transform: none; animation: none; }
 
 /* The bookmark's note: the same paper as today's note, placed next to the book */
 .note.bookmark-note {
@@ -841,6 +874,17 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   color: var(--ink-70);
 }
 .note__next:empty { display: none; }
+
+/* "psst…": a whispered line in the bookseller's handwriting */
+.note__psst {
+  margin-top: 10px;
+  font-family: var(--font-hand);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--ink-70);
+  rotate: -1.5deg;
+}
+.note__psst[hidden] { display: none; }
 
 /* "close": a plain text button, underlined on hover, 44px tall for fingers */
 .note__close {
