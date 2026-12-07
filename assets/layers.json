@@ -46,12 +46,12 @@
       "w": 70.652,
       "h": 41.864
     },
-    "ladder": {
-      "file": "assets/objects/ladder.webp",
-      "x": 85.908,
-      "y": 17.246,
-      "w": 9.278,
-      "h": 76.773
+    "ladder-static": {
+      "file": "assets/objects/ladder-static.webp",
+      "x": 85.054,
+      "y": 16.829,
+      "w": 11.258,
+      "h": 79.138
     },
     "table": {
       "file": "assets/objects/table.webp",
@@ -102,12 +102,19 @@
       "w": 19.759,
       "h": 43.95
     },
-    "lights": {
-      "file": "assets/objects/lights.webp",
+    "lights-left": {
+      "file": "assets/objects/lights-left.webp",
       "x": 0.0,
-      "y": 4.103,
-      "w": 100.0,
-      "h": 28.72
+      "y": 4.172,
+      "w": 31.056,
+      "h": 30.598
+    },
+    "lights-right": {
+      "file": "assets/objects/lights-right.webp",
+      "x": 72.205,
+      "y": 15.299,
+      "w": 27.795,
+      "h": 19.471
     },
     "tree": {
       "file": "assets/objects/tree.webp",

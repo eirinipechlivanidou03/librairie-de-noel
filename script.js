@@ -40,9 +40,12 @@ const SCONCES = {
 };
 
 const LAYERS = {
-  // The ladder comes first, so it sits BEHIND the reading corner (the side table stays in front).
+  // From the back to the front: the fairy lights, then the ladder in front of the right string,
+  // then the reading corner (its side table stands in front of the ladder).
   // v = a version number, bumped when the picture is replaced (so browsers fetch the new one)
-  ladder:      { x: 81.731, y: 15.841, w: 14.247, h: 76.704, v: 5, alt: 'A wooden library ladder leaning on the shelves.' },
+  'lights-left':   { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 7, alt: 'Fairy lights along the top shelves on the left.' },
+  'lights-right':  { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 7, alt: 'Fairy lights along the top shelves on the right.' },
+  'ladder-static': { x: 85.054, y: 16.829, w: 11.258, h: 79.138, v: 7, alt: 'A wooden library ladder leaning on the shelves.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
@@ -55,7 +58,6 @@ const LAYERS = {
   cat:          { x: 45.536, y: 64.534, w: 8.89,   h: 7.163,  alt: 'A ginger cat asleep on a cushion on the windowsill.' },
   poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
-  lights:       { x: 0,      y: 4.103,  w: 100,    h: 28.72,  alt: 'Strings of fairy lights along the top shelves.' },
 };
 
 
@@ -74,9 +76,9 @@ const DAYS = [
   { day: 2,  layer: 'corner',
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: 'ladder', also: ['armchair', 'lights'],   // also: layers that arrive quietly with it
-    title: 'The library ladder',
-    text: 'Someone climbed it to hang fairy lights along the top shelves: touch the ladder, or the lights, to switch them off and on. Up there a ribbon hangs out of one old book. And touch the armchair, the velvet swatches are still tucked in its cushion.' },
+  { day: 3,  layer: 'ladder-static', also: ['lights-left', 'lights-right', 'armchair'],   // also: layers that arrive quietly with it
+    title: 'Fairy lights',
+    text: 'Someone climbed the ladder to hang fairy lights along the top shelves. Touch the lights, or the ladder, to switch them off and on. And touch the armchair: the old velvet swatches are still tucked in its cushion.' },
   { day: 4,  layer: null, interaction: 'candle',
     title: 'Light the candle',
     text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
@@ -1373,170 +1375,69 @@ function setupBookmarks(currentDay) {
 }
 
 
-/* ---------- 10e. The ladder, the fairy lights and the top-shelf ribbon (from day 3) ----------
-   The ladder stands still against the shelves (with a soft shadow behind it).
-   The fairy lights along the top shelves come with it: click (or tap) the lights,
-   or the ladder, to switch them off and on. A bookmark ribbon (the day-2 kind)
-   hangs out of the book next to the ladder's top: click it and a paper slip
-   drops out. */
+/* ---------- 10e. Fairy lights (from day 3) ----------
+   Two strings of fairy lights along the top shelves, and the ladder someone used
+   to hang them. Click (or tap) a string or the ladder to switch the lights off and
+   on. These pictures are big and mostly transparent, so they never take clicks
+   themselves (that would block the bookmarks, the armchair, the window...).
+   Instead we read their alpha once, and check whether a click landed on a
+   visible pixel. Keyboard and screen readers get a real (hidden) button. */
 
-const LADDER_HOOK = '79% 2%';       // the hooks at the top of the ladder (in % of the picture)
-// The book next to the ladder's top: its spine, % of the scene
-const TOP_BOOK = { x: 89.3, y: 16.2, h: 6.6 };
-// The same ribbon as the hidden bookmarks, but hanging down, with its forked end at the bottom
-const HANGING_RIBBON_SVG = '<svg class="bookmark__ribbon" viewBox="0 0 8 18" aria-hidden="true"><path d="M1 0 H7 V18 L4 14.8 L1 18 Z" fill="currentColor"/></svg>';
-
-function setupLadder(currentDay, toggleLights) {
-  if (currentDay < 3) return;
-  const ladder = document.getElementById('layer-ladder');
-
-  // The rig: a box exactly where the ladder is, carrying its soft shadow on the shelves
-  const rig = document.createElement('div');
-  rig.className = 'ladder-rig';
-  placeInScene(rig, LAYERS.ladder);
-  ladder.before(rig);
-  rig.append(ladder);
-  ladder.style.inset = '0';
-  ladder.style.width = ladder.style.height = '100%';
-
-  // Touching the ladder switches the fairy lights (it's the one you'd climb to reach them)
-  ladder.classList.add('layer--ladder');
-  ladder.tabIndex = 0;
-  ladder.setAttribute('role', 'button');
-  ladder.setAttribute('aria-label', 'Fairy lights');
-  ladder.setAttribute('aria-pressed', 'true');       // pressed = the lights are on
-  ladder.addEventListener('click', () => toggleLights());
-  ladder.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLights(); }
-  });
-  document.addEventListener('lights:change', e => ladder.setAttribute('aria-pressed', String(e.detail.on)));
-
-  // The ribbon on the top shelf: there from the start (it slides down out of the
-  // book once the room has lit up), then sways now and then
-  const ribbon = document.createElement('button');
-  ribbon.type = 'button';
-  ribbon.className = 'bookmark bookmark--hanging';
-  ribbon.setAttribute('aria-label', 'Pull the bookmark ribbon on the top shelf');
-  ribbon.setAttribute('aria-expanded', 'false');
-  ribbon.style.left = TOP_BOOK.x + '%';
-  ribbon.style.top = TOP_BOOK.y + '%';
-  ribbon.style.height = TOP_BOOK.h + '%';
-  ribbon.innerHTML = `<span class="bookmark__slot">${HANGING_RIBBON_SVG}</span>`;
-  document.getElementById('bookmarks').append(ribbon);
-  setTimeout(() => ribbon.classList.add('is-down'), reduceMotion ? 0 : 1400);
-
-  const slip = document.getElementById('slip');
-  ribbon.addEventListener('click', () => (slip.hidden ? showSlip() : hideSlip()));
-  function showSlip() {
-    ribbon.classList.add('is-down');
-    slip.hidden = false;
-    ribbon.setAttribute('aria-expanded', 'true');
-    placeSlip();
-    slip.focus({ preventScroll: true });
-  }
-  function hideSlip(returnFocus = true) {
-    if (slip.hidden) return;
-    slip.hidden = true;
-    ribbon.setAttribute('aria-expanded', 'false');
-    if (returnFocus) ribbon.focus({ preventScroll: true });
-  }
-  // Under the ribbon, as if it just fell out of the book. Phones: centred, under the title.
-  function placeSlip() {
-    const r = ribbon.getBoundingClientRect();
-    const w = slip.offsetWidth, h = slip.offsetHeight;
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const left = vw < 640 ? (vw - w) / 2 : r.left + r.width / 2 - w / 2;
-    const top = vw < 640 ? 96 : r.bottom + 36;
-    slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
-    slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
-  }
-  document.getElementById('slipClose').addEventListener('click', () => hideSlip());
-  slip.addEventListener('keydown', e => { if (e.key === 'Escape') hideSlip(); });
-  document.addEventListener('pointerdown', e => {
-    if (!slip.hidden && !slip.contains(e.target) && !ribbon.contains(e.target)) hideSlip(false);
-  });
-  window.addEventListener('resize', () => { if (!slip.hidden) placeSlip(); });
+// Reads a picture's alpha into a small canvas; returns "how opaque is this point?" (0–1)
+function alphaReader(img, scale = 0.5) {
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const o = canvas.getContext('2d', { willReadFrequently: true });
+  o.drawImage(img, 0, 0, w, h);
+  const data = o.getImageData(0, 0, w, h).data;
+  return (clientX, clientY) => {
+    const r = img.getBoundingClientRect();
+    const x = Math.floor((clientX - r.left) / r.width * w);
+    const y = Math.floor((clientY - r.top) / r.height * h);
+    if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+    return data[(y * w + x) * 4 + 3] / 255;
+  };
 }
 
-// The fairy lights: a warm glow over every little bulb (found in lights.webp itself:
-// its bright pixels), twinkling slowly and unevenly. Returns the on/off switch.
-function setupFairyLights() {
-  const layer = document.getElementById('layer-lights');
-  if (!layer) return () => {};
+function setupFairyLights(currentDay) {
+  if (currentDay < 3) return;
   const scene = document.getElementById('scene');
   const inner = scene.querySelector('.scene__inner');
-  const glow = document.createElement('div');
-  glow.className = 'fairy-glow';
-  glow.setAttribute('aria-hidden', 'true');
-  placeInScene(glow, LAYERS.lights);
-  document.getElementById('glows').append(glow);
-
+  const pics = ['lights-left', 'lights-right', 'ladder-static', 'corner'].map(n => document.getElementById(`layer-${n}`));
   let on = true;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'visually-hidden lights-switch';
+  button.textContent = 'Toggle fairy lights';
+  button.setAttribute('aria-pressed', 'true');        // pressed = on
+  button.addEventListener('click', toggle);
+  inner.append(button);
+
   function toggle() {
     on = !on;
     scene.classList.toggle('lights-off', !on);
+    button.setAttribute('aria-pressed', String(on));
     clickSound();
-    document.dispatchEvent(new CustomEvent('lights:change', { detail: { on } }));
   }
 
-  // Read the picture once: where the bulbs are (for the glow) and where the strings
-  // are (so a click on them, and only on them, switches the lights)
-  let alpha = null;
-  const W = 2576 / 4, H = Math.round(413 / 4);           // a quarter-size copy is plenty
-  layer.decode().then(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const o = canvas.getContext('2d', { willReadFrequently: true });
-    o.drawImage(layer, 0, 0, W, H);
-    const d = o.getImageData(0, 0, W, H).data;
-    alpha = new Uint8Array(W * H);
-    const cell = 6, cols = Math.ceil(W / cell), counts = new Map();
-    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-      alpha[p] = d[i + 3];
-      // a bulb: bright, warm, opaque
-      if (d[i + 3] > 150 && d[i] > 200 && d[i + 1] > 140) {
-        const x = p % W, y = (p - x) / W;
-        const key = Math.floor(y / cell) * cols + Math.floor(x / cell);
-        const c = counts.get(key) || { n: 0, x: 0, y: 0 };
-        c.n++; c.x += x; c.y += y;
-        counts.set(key, c);
-      }
-    }
-    let i = 0;
-    counts.forEach(c => {
-      if (c.n < 2) return;
-      const spot = document.createElement('span');
-      spot.className = `fairy-glow__spot fairy-glow__spot--${i++ % 4}`;
-      spot.style.left = `${c.x / c.n / W * 100}%`;
-      spot.style.top = `${c.y / c.n / H * 100}%`;
-      spot.style.animationDelay = `${-(Math.random() * 6).toFixed(2)}s`;
-      glow.append(spot);
-    });
-  }).catch(() => { /* no glow, the lights still show */ });
+  let hit = () => false;
+  Promise.all(pics.map(img => img.decode())).then(() => {
+    const [left, right, ladder, corner] = pics.map(img => alphaReader(img));
+    hit = (x, y) => left(x, y) > 0.1 || right(x, y) > 0.1
+      || (ladder(x, y) > 0.1 && corner(x, y) <= 0.1);      // the side table stands in front of the ladder
+  }).catch(() => { /* no clicks on the pictures: the button still works */ });
 
-  // Is this point (in the window) on the light strings? Checks a small circle around it.
-  function onLights(clientX, clientY) {
-    if (!alpha) return false;
-    const r = layer.getBoundingClientRect();
-    const x = (clientX - r.left) / r.width * W, y = (clientY - r.top) / r.height * H;
-    for (const [dx, dy] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]]) {
-      const px = Math.round(x + dx), py = Math.round(y + dy);
-      if (px >= 0 && py >= 0 && px < W && py < H && alpha[py * W + px] > 90) return true;
-    }
-    return false;
-  }
-  // The strings sit over shelves, books and the top of the window, so the layer itself
-  // can't take clicks (writing on the window would stop working there). Instead we listen
-  // on the room and check whether the click was on a string.
-  const free = target => !target.closest('button, .fog, .layer--armchair, .layer--ladder, .note');
+  // Only clicks that didn't land on something of their own
+  const free = target => !target.closest('button, a, .fog, .note, .layer--armchair');
   inner.addEventListener('click', e => {
-    if (free(e.target) && onLights(e.clientX, e.clientY)) toggle();
+    if (free(e.target) && hit(e.clientX, e.clientY)) toggle();
   });
   inner.addEventListener('pointermove', e => {
-    inner.classList.toggle('is-over-lights', e.pointerType === 'mouse' && free(e.target) && onLights(e.clientX, e.clientY));
+    inner.classList.toggle('is-over-lights', free(e.target) && hit(e.clientX, e.clientY));
   });
-  return toggle;
 }
 
 
@@ -1670,7 +1571,7 @@ setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
 setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
-setupLadder(currentDay, setupFairyLights());   // the ladder, the fairy lights + the top-shelf ribbon (day 3+)
+setupFairyLights(currentDay);      // the fairy lights + the ladder switch them (day 3+)
 setupArmchair(currentDay);         // the armchair's velvets (day 3+)
 setupSoundToggle();
 buildCalendar(currentDay);

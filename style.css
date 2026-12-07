@@ -580,96 +580,45 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .bookmark-note .note__text { font-size: 1.0625rem; }
 
-/* ---------- The ladder and the fairy lights (from day 3) ---------- */
+/* ---------- Fairy lights (from day 3) ---------- */
 
-/* The rig carries the ladder and its soft shadow on the shelves behind */
-.ladder-rig {
-  position: absolute;
-  pointer-events: none;
-  filter: drop-shadow(0.35cqh 0.55cqh 0.6cqh color-mix(in srgb, var(--plum) 55%, transparent));
+/* ON: a very slow, uneven twinkle (opacity 0.88–1), different on each side.
+   OFF: filter: opacity(0), so the fade-out (400ms) never fights the twinkle. */
+#layer-lights-left,
+#layer-lights-right {
+  transition: filter 0.4s var(--ease);
+  animation: twinkle 7.3s ease-in-out infinite;
 }
-/* The ladder switches the fairy lights */
-.layer--ladder {
-  pointer-events: auto;
-  cursor: pointer;
-  outline: none;
-  transition: filter 0.25s var(--ease);
+#layer-lights-right { animation-duration: 9.1s; animation-delay: -3s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  21% { opacity: 0.9; }
+  38% { opacity: 0.97; }
+  62% { opacity: 0.88; }
+  80% { opacity: 0.95; }
 }
-/* A focus ring around the whole (mostly empty) picture would look odd:
-   keyboard focus lights the ladder up a little instead */
-.layer--ladder:focus-visible { filter: brightness(1.3); }
-
-/* The fairy lights: the layer + a warm glow over each bulb. Off = both fade out. */
-#layer-lights { transition: opacity 0.4s var(--ease); }
-.fairy-glow {
-  position: absolute;
-  pointer-events: none;
-  transition: opacity 0.4s var(--ease);
-}
-.lights-off #layer-lights,
-.lights-off .fairy-glow { opacity: 0; }
+.lights-off #layer-lights-left,
+.lights-off #layer-lights-right { filter: opacity(0); }
+/* The pointer only over a string or the ladder (script.js checks the pixels) */
 .scene__inner.is-over-lights { cursor: pointer; }
 
-/* One soft amber glow per bulb, twinkling slowly. Four groups with different
-   timings (and a random start each), so the strings never pulse together. */
-.fairy-glow__spot {
-  position: absolute;
-  width: 1.5%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--lamp-core) 0%, var(--lamp-mid) 35%, transparent 70%);
-  mix-blend-mode: screen;
-  opacity: 0.55;
-  animation: twinkle 4.3s ease-in-out infinite;
-}
-.fairy-glow__spot--1 { animation-duration: 5.7s; }
-.fairy-glow__spot--2 { animation-duration: 3.6s; }
-.fairy-glow__spot--3 { animation-duration: 6.9s; }
-@keyframes twinkle {
-  0%, 100% { opacity: 0.55; }
-  23% { opacity: 0.85; }
-  41% { opacity: 0.6; }
-  68% { opacity: 1; }
-  84% { opacity: 0.7; }
-}
-
-/* The secret on the top shelf: a day-2 bookmark whose ribbon slides DOWN out of
-   the book once the room has lit up, then stays out and sways gently */
-.bookmark--hanging .bookmark__slot {
-  bottom: auto;
-  top: 100%;
-  height: 18px;
-}
-.bookmark--hanging .bookmark__ribbon {
-  height: 18px;
-  transform: translateY(-100%);   /* still inside the book */
-  transform-origin: 50% 0;        /* it sways from where it leaves the book */
-  transition: transform 0.9s var(--ease);
-}
-.bookmark--hanging.is-down .bookmark__ribbon {
-  transform: none;
-  animation: ribbon-sway 5s ease-in-out 1s infinite;
-}
-.bookmark--hanging:hover .bookmark__ribbon,
-.bookmark--hanging:focus-visible .bookmark__ribbon { color: color-mix(in srgb, var(--binding) 80%, var(--cream)); }
-
-/* The slip that falls out of the book: the note's paper, small, dropping in */
-.note.slip {
-  left: auto;
-  right: auto;
-  bottom: auto;
-  margin: 0;
-  z-index: 5;
-  width: 250px;
-  padding: 34px 22px 18px;
-  rotate: 3deg;
-  animation: slip-drop 0.6s var(--ease) backwards;
-}
-.note.slip::before { display: none; }          /* a loose slip: no tape */
-.slip .note__title { margin: 0; font-size: 1.0625rem; }
-@keyframes slip-drop {
-  from { opacity: 0; transform: translateY(-48px) rotate(-10deg); }
+/* The hidden switch: shows up as a small paper label when reached with the keyboard */
+.lights-switch:focus-visible {
+  left: 86%;
+  top: 30%;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  translate: -50% 0;
+  outline: 1.5px solid var(--cream);
+  outline-offset: 2px;
 }
 
 /* ---------- The armchair's velvets (from day 3) ---------- */
