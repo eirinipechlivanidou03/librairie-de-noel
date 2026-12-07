@@ -50,8 +50,11 @@ const LAYERS = {
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
                   glow: { x: 81.4, y: 62, size: 11 } },
-  // The armchair again, cut out on its own and laid exactly over the one in the corner, so it can be recovered
-  armchair:    { x: 57.531, y: 57.302, w: 19.643, h: 31.85, v: 5, alt: '' },
+  // The side table again, cut out whole (all its legs and the book shelf underneath), over the corner
+  'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 9, alt: '' },
+  // The armchair again, cut from corner.webp itself and laid exactly over it, so it can be recovered
+  // (the 4 velvets use this same box and version)
+  armchair:    { x: 57.570, y: 57.719, w: 19.604, h: 31.154, v: 9, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
@@ -73,7 +76,7 @@ const DAYS = [
   { day: 1,  layer: null,               // the snow itself is the new thing
     title: 'The snow has started',
     text: 'Over the rooftops of Paris the first flakes are drifting past the window. The shop is still empty, but every evening until Christmas something new will find its way inside.' },
-  { day: 2,  layer: 'corner',
+  { day: 2,  layer: 'corner', with: ['side-table'],   // with: layers that arrive together with it
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
   { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right', 'armchair'],   // also: layers that arrive quietly
@@ -196,9 +199,10 @@ function buildLayers(currentDay) {
   // Which objects are in the room today? Every layer from day 1 up to today.
   const visible = DAYS
     .filter(entry => entry.day <= currentDay)
-    .flatMap(entry => [entry.layer, ...(entry.also || [])])
+    .flatMap(entry => [entry.layer, ...(entry.with || []), ...(entry.also || [])])
     .filter(Boolean);
-  const todaysLayer = DAYS[currentDay - 1].layer;
+  const today = DAYS[currentDay - 1];
+  const arriving = [today.layer, ...(today.with || [])];
 
   // Walk LAYERS in stacking order, so the corner always sits in front of the fairy lights, etc.
   Object.entries(LAYERS).forEach(([name, layer]) => {
@@ -211,7 +215,7 @@ function buildLayers(currentDay) {
     img.decoding = 'async';
     img.id = `layer-${name}`;
     placeInScene(img, layer);
-    if (name === todaysLayer) img.classList.add('is-new');
+    if (arriving.includes(name)) img.classList.add('is-new');
     container.appendChild(img);
 
     // Some objects bring their own light (the reading lamp)

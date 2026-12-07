@@ -46,6 +46,13 @@
       "w": 70.652,
       "h": 41.864
     },
+    "side-table": {
+      "file": "assets/objects/side-table.webp",
+      "x": 75.311,
+      "y": 75.243,
+      "w": 11.297,
+      "h": 24.131
+    },
     "table": {
       "file": "assets/objects/table.webp",
       "x": 75.621,
