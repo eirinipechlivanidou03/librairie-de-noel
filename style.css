@@ -580,58 +580,62 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .bookmark-note .note__text { font-size: 1.0625rem; }
 
-/* ---------- The rolling ladder (from day 3) ---------- */
+/* ---------- The ladder and the fairy lights (from day 3) ---------- */
 
-/* The rig carries the ladder: script.js moves it along the rail (translate),
-   leans it a hair from the hooks at its top (rotate, transform-origin = the
-   hooks), and sets --lit / --warm (a touch brighter and warmer near the lamp).
-   The soft shadow on the shelves behind sits on the rig too. */
+/* The rig carries the ladder and its soft shadow on the shelves behind */
 .ladder-rig {
   position: absolute;
   pointer-events: none;
-  filter:
-    brightness(var(--lit, 1))
-    sepia(var(--warm, 0))
-    drop-shadow(0.35cqh 0.55cqh 0.6cqh color-mix(in srgb, var(--plum) 55%, transparent));
+  filter: drop-shadow(0.35cqh 0.55cqh 0.6cqh color-mix(in srgb, var(--plum) 55%, transparent));
 }
-
-/* touch-action: none = on a phone, dragging the ladder rolls it instead of
-   panning the room */
+/* The ladder switches the fairy lights */
 .layer--ladder {
   pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
+  cursor: pointer;
   outline: none;
   transition: filter 0.25s var(--ease);
 }
-.layer--ladder.is-grabbed { cursor: grabbing; }
 /* A focus ring around the whole (mostly empty) picture would look odd:
    keyboard focus lights the ladder up a little instead */
 .layer--ladder:focus-visible { filter: brightness(1.3); }
 
-/* "psst, it rolls": handwritten, beside the ladder, first visit only */
-.ladder-hint {
+/* The fairy lights: the layer + a warm glow over each bulb. Off = both fade out. */
+#layer-lights { transition: opacity 0.4s var(--ease); }
+.fairy-glow {
   position: absolute;
-  left: 86.6%;
-  top: 47%;
-  translate: -100% 0;
-  rotate: -5deg;
-  font-family: var(--font-hand);
-  font-size: clamp(0.8125rem, 0.9vw, 1rem);
-  line-height: 1.6;
-  color: var(--cream-85);
-  text-shadow: 0 1px 10px var(--shade);
-  white-space: nowrap;
   pointer-events: none;
-  animation: fade-in 1s var(--ease) 3.4s backwards;
-  transition: opacity 0.6s var(--ease);
+  transition: opacity 0.4s var(--ease);
 }
-.ladder-hint[hidden] { display: none; }
-.ladder-hint.is-gone { opacity: 0; }
+.lights-off #layer-lights,
+.lights-off .fairy-glow { opacity: 0; }
+.scene__inner.is-over-lights { cursor: pointer; }
+
+/* One soft amber glow per bulb, twinkling slowly. Four groups with different
+   timings (and a random start each), so the strings never pulse together. */
+.fairy-glow__spot {
+  position: absolute;
+  width: 1.5%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lamp-core) 0%, var(--lamp-mid) 35%, transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: twinkle 4.3s ease-in-out infinite;
+}
+.fairy-glow__spot--1 { animation-duration: 5.7s; }
+.fairy-glow__spot--2 { animation-duration: 3.6s; }
+.fairy-glow__spot--3 { animation-duration: 6.9s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.55; }
+  23% { opacity: 0.85; }
+  41% { opacity: 0.6; }
+  68% { opacity: 1; }
+  84% { opacity: 0.7; }
+}
 
 /* The secret on the top shelf: a day-2 bookmark whose ribbon slides DOWN out of
-   the book (once the ladder reaches it), then stays out and sways gently */
-.bookmark--hanging[hidden] { display: none; }
+   the book once the room has lit up, then stays out and sways gently */
 .bookmark--hanging .bookmark__slot {
   bottom: auto;
   top: 100%;

@@ -74,9 +74,9 @@ const DAYS = [
   { day: 2,  layer: 'corner',
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: 'ladder', also: ['armchair'],   // also: layers that arrive quietly with it
+  { day: 3,  layer: 'ladder', also: ['armchair', 'lights'],   // also: layers that arrive quietly with it
     title: 'The library ladder',
-    text: 'Roll it along its brass rail, all the way to the left: one book on the top shelf has been waiting for someone to reach it. And touch the armchair, the old velvet swatches are still tucked in its cushion.' },
+    text: 'Someone climbed it to hang fairy lights along the top shelves: touch the ladder, or the lights, to switch them off and on. Up there a ribbon hangs out of one old book. And touch the armchair, the velvet swatches are still tucked in its cushion.' },
   { day: 4,  layer: null, interaction: 'candle',
     title: 'Light the candle',
     text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
@@ -92,9 +92,10 @@ const DAYS = [
   { day: 8,  layer: 'recordplayer',
     title: 'The record player',
     text: 'An old gramophone in the corner, an old record already under the needle.' },
-  { day: 9,  layer: 'lights',
-    title: 'Fairy lights',
-    text: 'Strings of tiny lights along the shelves, so the whole shop glows from the street.' },
+  // Day 9 is free since the fairy lights moved to day 3 (placeholder until it gets its own thing)
+  { day: 9,  layer: null,
+    title: 'A quiet evening',
+    text: 'Nothing new tonight. Just the snow, the lamps and the fairy lights, and a good book by the window.' },
   { day: 10, layer: 'tree',
     title: 'The tree',
     text: 'A real fir, taller than the ladder, with parcels in brown paper waiting underneath.' },
@@ -454,18 +455,6 @@ function soundOut() {
     if (sound.ctx.state === 'suspended') sound.ctx.resume();
     return sound.master;
   } catch { return null; }
-}
-
-// Two seconds of soft "brown" noise (deeper than white noise): the raw material for wood sounds
-function noiseBuffer(ctx) {
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < data.length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-    data[i] = last * 3.5;
-  }
-  return buffer;
 }
 
 function setupSoundToggle() {
@@ -1384,156 +1373,46 @@ function setupBookmarks(currentDay) {
 }
 
 
-/* ---------- 10e. The rolling ladder (from day 3) ----------
-   Drag the ladder along its brass rail (mouse, touch or arrow keys). It hangs
-   from the hooks at its top, so it moves along the rail's angle, follows the
-   hand with a calm ease, and only leans a hair while it moves (the bottom
-   lags a little), settling back straight when it stops. It's a little
-   brighter and warmer near the reading lamp. It stays where you leave it.
-   Rolled all the way left, a bookmark ribbon slides out of the book next to
-   its top: click it and a paper slip drops out. */
+/* ---------- 10e. The ladder, the fairy lights and the top-shelf ribbon (from day 3) ----------
+   The ladder stands still against the shelves (with a soft shadow behind it).
+   The fairy lights along the top shelves come with it: click (or tap) the lights,
+   or the ladder, to switch them off and on. A bookmark ribbon (the day-2 kind)
+   hangs out of the book next to the ladder's top: click it and a paper slip
+   drops out. */
 
-const LADDER = {
-  min: -6, max: 1,            // how far it rolls, in % of the scene width from home
-  rail: -0.377,               // the brass rail's slope (scene px down per px right): it rises to the right
-  hook: '79% 2%',             // between the two hooks at the top of the ladder (in % of the picture)
-  follow: 0.15,               // how much of the way to the hand it covers each frame (eased follow)
-  maxTilt: 0.4,               // degrees, only while it moves
-};
-// The book next to the ladder's top (when it's rolled all the way left): its spine, % of the scene
-const TOP_BOOK = { x: 90.63, y: 14.7, h: 8.1 };
-const ROLLED_KEY = 'librairie-de-noel:ladder-rolled';
+const LADDER_HOOK = '79% 2%';       // the hooks at the top of the ladder (in % of the picture)
+// The book next to the ladder's top: its spine, % of the scene
+const TOP_BOOK = { x: 89.3, y: 16.2, h: 6.6 };
 // The same ribbon as the hidden bookmarks, but hanging down, with its forked end at the bottom
 const HANGING_RIBBON_SVG = '<svg class="bookmark__ribbon" viewBox="0 0 8 18" aria-hidden="true"><path d="M1 0 H7 V18 L4 14.8 L1 18 Z" fill="currentColor"/></svg>';
 
-function setupLadder(currentDay) {
+function setupLadder(currentDay, toggleLights) {
   if (currentDay < 3) return;
   const ladder = document.getElementById('layer-ladder');
-  const box = LAYERS.ladder;
 
-  // The rig: a box exactly where the ladder is, that moves, leans and casts the soft shadow
+  // The rig: a box exactly where the ladder is, carrying its soft shadow on the shelves
   const rig = document.createElement('div');
   rig.className = 'ladder-rig';
-  placeInScene(rig, box);
-  rig.style.transformOrigin = LADDER.hook;
+  placeInScene(rig, LAYERS.ladder);
   ladder.before(rig);
   rig.append(ladder);
   ladder.style.inset = '0';
   ladder.style.width = ladder.style.height = '100%';
 
+  // Touching the ladder switches the fairy lights (it's the one you'd climb to reach them)
   ladder.classList.add('layer--ladder');
   ladder.tabIndex = 0;
-  ladder.setAttribute('role', 'slider');
-  ladder.setAttribute('aria-label', 'Roll the library ladder along its rail');
-  ladder.setAttribute('aria-valuemin', '0');
-  ladder.setAttribute('aria-valuemax', '100');
-
-  // Following the rail: for every % of the scene width, this many % of the ladder's height
-  // (rolling left = down the rail, so x < 0 gives a positive, downward y)
-  const yPerX = LADDER.rail * SCENE.width / (box.h / 100 * SCENE.height);
-
-  let x = 0, v = 0, target = 0;      // position (% of scene width), speed (per frame), where it's heading
-  let angle = 0;                     // the lean (degrees)
-  let dragging = false, frame = 0, startX = 0, startTarget = 0, sceneWidth = 1, moved = 0;
-
-  function apply() {
-    // translate in % of the rig's own size, so it stays glued to the picture at any screen size
-    rig.style.translate = `${x / box.w * 100}% ${x * yPerX}%`;
-    rig.style.rotate = `${angle}deg`;
-    // nearer the lamp (left) a touch brighter and warmer, further away a touch darker
-    rig.style.setProperty('--lit', (1 - x * 0.012).toFixed(3));
-    rig.style.setProperty('--warm', Math.max(0, -x * 0.015).toFixed(3));
-    ladder.setAttribute('aria-valuenow', String(Math.round((x - LADDER.min) / (LADDER.max - LADDER.min) * 100)));
-    if (x < LADDER.min + 0.5) revealRibbon();
-  }
-
-  // One step per frame, no springs (so no bounce):
-  // the ladder covers 15% of the way to the hand each frame (a calm ease-out),
-  // and leans against the movement by at most 0.4deg; once it stops, the lean
-  // eases back to 0 in about 300ms.
-  function tick() {
-    const before = x;
-    x += (target - x) * LADDER.follow;
-    v = x - before;
-    const lean = dragging ? clamp(v * 2.5, -LADDER.maxTilt, LADDER.maxTilt) : 0;
-    angle += (lean - angle) * 0.2;
-    apply();
-    rolling.speed(Math.abs(v));
-    if (!dragging && Math.abs(target - x) < 0.002 && Math.abs(angle) < 0.005) {
-      x = target;
-      angle = 0;
-      apply();
-      rolling.speed(0);
-      frame = 0;
-      return;
-    }
-    frame = requestAnimationFrame(tick);
-  }
-  function run() {
-    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no easing, no lean: it simply moves
-    if (!frame) frame = requestAnimationFrame(tick);
-  }
-
-  ladder.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
-    e.preventDefault();
-    dragging = true;
-    moved = 0;
-    startX = e.clientX;
-    startTarget = target;
-    sceneWidth = document.getElementById('scene').getBoundingClientRect().width;
-    try { ladder.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
-    ladder.classList.add('is-grabbed');
-    rolling.start();
-    run();
-  });
-  ladder.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const dx = (e.clientX - startX) / sceneWidth * 100;
-    moved = Math.max(moved, Math.abs(dx));
-    target = clamp(startTarget + dx, LADDER.min, LADDER.max);
-    if (moved > 0.5) firstRoll();
-    run();
-  });
-  const release = () => {
-    if (!dragging) return;
-    dragging = false;
-    ladder.classList.remove('is-grabbed');
-    // Let go: it finishes rolling to where the hand was, and stays there
-    if (moved > 0.5) rolling.clunk();
-    rolling.stop();
-    run();
-  };
-  ladder.addEventListener('pointerup', release);
-  ladder.addEventListener('pointercancel', release);
-  ladder.addEventListener('lostpointercapture', release);
-
+  ladder.setAttribute('role', 'button');
+  ladder.setAttribute('aria-label', 'Fairy lights');
+  ladder.setAttribute('aria-pressed', 'true');       // pressed = the lights are on
+  ladder.addEventListener('click', () => toggleLights());
   ladder.addEventListener('keydown', e => {
-    const step = { ArrowLeft: -1.5, ArrowRight: 1.5, Home: -99, End: 99 }[e.key];
-    if (step === undefined) return;
-    e.preventDefault();
-    target = clamp(target + step, LADDER.min, LADDER.max);
-    firstRoll();
-    run();
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLights(); }
   });
+  document.addEventListener('lights:change', e => ladder.setAttribute('aria-pressed', String(e.detail.on)));
 
-  // First visit: a tiny handwritten hint beside it, gone after the first roll
-  const hint = document.createElement('p');
-  hint.className = 'ladder-hint';
-  hint.setAttribute('aria-hidden', 'true');
-  hint.textContent = 'psst, it rolls';
-  let rolledBefore = false;
-  try { rolledBefore = localStorage.getItem(ROLLED_KEY) === '1'; } catch { /* show it */ }
-  hint.hidden = rolledBefore;
-  document.querySelector('.scene__inner').append(hint);
-  function firstRoll() {
-    if (hint.hidden || hint.classList.contains('is-gone')) return;
-    hint.classList.add('is-gone');
-    try { localStorage.setItem(ROLLED_KEY, '1'); } catch { /* fine */ }
-  }
-
-  // The secret: the same kind of bookmark as on day 2, in the book next to the ladder's top,
-  // but its ribbon slides DOWN out of the book. Once it's out, it stays out.
+  // The ribbon on the top shelf: there from the start (it slides down out of the
+  // book once the room has lit up), then sways now and then
   const ribbon = document.createElement('button');
   ribbon.type = 'button';
   ribbon.className = 'bookmark bookmark--hanging';
@@ -1543,18 +1422,13 @@ function setupLadder(currentDay) {
   ribbon.style.top = TOP_BOOK.y + '%';
   ribbon.style.height = TOP_BOOK.h + '%';
   ribbon.innerHTML = `<span class="bookmark__slot">${HANGING_RIBBON_SVG}</span>`;
-  ribbon.hidden = true;
   document.getElementById('bookmarks').append(ribbon);
-  function revealRibbon() {
-    if (!ribbon.hidden) return;
-    ribbon.hidden = false;
-    // next frame, so the slide-down transition starts from inside the book
-    requestAnimationFrame(() => requestAnimationFrame(() => ribbon.classList.add('is-down')));
-  }
+  setTimeout(() => ribbon.classList.add('is-down'), reduceMotion ? 0 : 1400);
 
   const slip = document.getElementById('slip');
   ribbon.addEventListener('click', () => (slip.hidden ? showSlip() : hideSlip()));
   function showSlip() {
+    ribbon.classList.add('is-down');
     slip.hidden = false;
     ribbon.setAttribute('aria-expanded', 'true');
     placeSlip();
@@ -1582,83 +1456,87 @@ function setupLadder(currentDay) {
     if (!slip.hidden && !slip.contains(e.target) && !ribbon.contains(e.target)) hideSlip(false);
   });
   window.addEventListener('resize', () => { if (!slip.hidden) placeSlip(); });
-
-  const rolling = ladderSound();
-  apply();
 }
 
-// The ladder's sound: a soft wooden rumble whose volume follows the speed (silent when
-// still), with a faint creak on top, and a small low "clunk" when it's let go.
-function ladderSound() {
-  let nodes = null;
-  return {
-    start() {
-      const out = soundOut();
-      if (!out || nodes) return;
-      const ctx = sound.ctx;
-      const source = ctx.createBufferSource();
-      source.buffer = noiseBuffer(ctx);
-      source.loop = true;
-      // the rumble: the wheels on the rail, low and warm
-      const low = ctx.createBiquadFilter();
-      low.type = 'bandpass'; low.frequency.value = 170; low.Q.value = 0.8;
-      const rumble = ctx.createGain();
-      rumble.gain.value = 0;
-      // the creak: a narrow, woody resonance, much quieter
-      const wood = ctx.createBiquadFilter();
-      wood.type = 'bandpass'; wood.frequency.value = 620; wood.Q.value = 9;
-      const creak = ctx.createGain();
-      creak.gain.value = 0;
-      source.connect(low).connect(rumble).connect(out);
-      source.connect(wood).connect(creak).connect(out);
-      source.start();
-      nodes = { ctx, source, rumble, creak, wood };
-    },
-    speed(s) {                                       // s = % of the scene per frame
-      if (!nodes) return;
-      const level = Math.min(s / 0.35, 1);
-      const t = nodes.ctx.currentTime;
-      nodes.rumble.gain.setTargetAtTime(level * 0.11, t, 0.06);
-      nodes.creak.gain.setTargetAtTime(level * level * 0.05, t, 0.08);
-      nodes.wood.frequency.setTargetAtTime(560 + level * 160, t, 0.1);   // the creak bends a little with speed
-    },
-    stop() {
-      if (!nodes) return;
-      const { ctx, source, rumble, creak } = nodes;
-      const t = ctx.currentTime;
-      rumble.gain.setTargetAtTime(0, t + 0.25, 0.15);  // the glide after letting go still rolls a bit
-      creak.gain.setTargetAtTime(0, t + 0.1, 0.1);
-      source.stop(t + 1.2);
-      nodes = null;
-    },
-    clunk() {
-      const out = soundOut();
-      if (!out) return;
-      const ctx = sound.ctx;
-      const t = ctx.currentTime + 0.12;
-      const osc = ctx.createOscillator();              // a low wooden thump
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(120, t);
-      osc.frequency.exponentialRampToValueAtTime(58, t + 0.12);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.09, t + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      osc.connect(gain).connect(out);
-      osc.start(t);
-      osc.stop(t + 0.3);
-      const knock = ctx.createBufferSource();          // + a tiny muffled knock of wood
-      knock.buffer = noiseBuffer(ctx);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass'; filter.frequency.value = 500;
-      const kGain = ctx.createGain();
-      kGain.gain.setValueAtTime(0.06, t);
-      kGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      knock.connect(filter).connect(kGain).connect(out);
-      knock.start(t);
-      knock.stop(t + 0.08);
-    },
-  };
+// The fairy lights: a warm glow over every little bulb (found in lights.webp itself:
+// its bright pixels), twinkling slowly and unevenly. Returns the on/off switch.
+function setupFairyLights() {
+  const layer = document.getElementById('layer-lights');
+  if (!layer) return () => {};
+  const scene = document.getElementById('scene');
+  const inner = scene.querySelector('.scene__inner');
+  const glow = document.createElement('div');
+  glow.className = 'fairy-glow';
+  glow.setAttribute('aria-hidden', 'true');
+  placeInScene(glow, LAYERS.lights);
+  document.getElementById('glows').append(glow);
+
+  let on = true;
+  function toggle() {
+    on = !on;
+    scene.classList.toggle('lights-off', !on);
+    clickSound();
+    document.dispatchEvent(new CustomEvent('lights:change', { detail: { on } }));
+  }
+
+  // Read the picture once: where the bulbs are (for the glow) and where the strings
+  // are (so a click on them, and only on them, switches the lights)
+  let alpha = null;
+  const W = 2576 / 4, H = Math.round(413 / 4);           // a quarter-size copy is plenty
+  layer.decode().then(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const o = canvas.getContext('2d', { willReadFrequently: true });
+    o.drawImage(layer, 0, 0, W, H);
+    const d = o.getImageData(0, 0, W, H).data;
+    alpha = new Uint8Array(W * H);
+    const cell = 6, cols = Math.ceil(W / cell), counts = new Map();
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      alpha[p] = d[i + 3];
+      // a bulb: bright, warm, opaque
+      if (d[i + 3] > 150 && d[i] > 200 && d[i + 1] > 140) {
+        const x = p % W, y = (p - x) / W;
+        const key = Math.floor(y / cell) * cols + Math.floor(x / cell);
+        const c = counts.get(key) || { n: 0, x: 0, y: 0 };
+        c.n++; c.x += x; c.y += y;
+        counts.set(key, c);
+      }
+    }
+    let i = 0;
+    counts.forEach(c => {
+      if (c.n < 2) return;
+      const spot = document.createElement('span');
+      spot.className = `fairy-glow__spot fairy-glow__spot--${i++ % 4}`;
+      spot.style.left = `${c.x / c.n / W * 100}%`;
+      spot.style.top = `${c.y / c.n / H * 100}%`;
+      spot.style.animationDelay = `${-(Math.random() * 6).toFixed(2)}s`;
+      glow.append(spot);
+    });
+  }).catch(() => { /* no glow, the lights still show */ });
+
+  // Is this point (in the window) on the light strings? Checks a small circle around it.
+  function onLights(clientX, clientY) {
+    if (!alpha) return false;
+    const r = layer.getBoundingClientRect();
+    const x = (clientX - r.left) / r.width * W, y = (clientY - r.top) / r.height * H;
+    for (const [dx, dy] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]]) {
+      const px = Math.round(x + dx), py = Math.round(y + dy);
+      if (px >= 0 && py >= 0 && px < W && py < H && alpha[py * W + px] > 90) return true;
+    }
+    return false;
+  }
+  // The strings sit over shelves, books and the top of the window, so the layer itself
+  // can't take clicks (writing on the window would stop working there). Instead we listen
+  // on the room and check whether the click was on a string.
+  const free = target => !target.closest('button, .fog, .layer--armchair, .layer--ladder, .note');
+  inner.addEventListener('click', e => {
+    if (free(e.target) && onLights(e.clientX, e.clientY)) toggle();
+  });
+  inner.addEventListener('pointermove', e => {
+    inner.classList.toggle('is-over-lights', e.pointerType === 'mouse' && free(e.target) && onLights(e.clientX, e.clientY));
+  });
+  return toggle;
 }
 
 
@@ -1792,7 +1670,7 @@ setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
 setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
-setupLadder(currentDay);           // the rolling ladder + the top-shelf secret (day 3+)
+setupLadder(currentDay, setupFairyLights());   // the ladder, the fairy lights + the top-shelf ribbon (day 3+)
 setupArmchair(currentDay);         // the armchair's velvets (day 3+)
 setupSoundToggle();
 buildCalendar(currentDay);
