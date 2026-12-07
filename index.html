@@ -90,7 +90,18 @@
   <!-- ============ INTERFACE ============ -->
   <header class="hud hud--top">
     <h1 class="brand">Librairie de Noël</h1>
-    <p class="counter">day <span id="dayNum">1</span> of <span id="dayTotal">21</span></p>
+    <div class="hud__right">
+      <p class="counter">day <span id="dayNum">1</span> of <span id="dayTotal">21</span></p>
+      <!-- One switch for every sound in the shop (remembered for next time) -->
+      <button class="sound-toggle" id="soundToggle" type="button">
+        <svg class="sound-toggle__icon" viewBox="0 0 20 20" aria-hidden="true">
+          <path class="sound-toggle__speaker" d="M3 7.5h3l4-3.5v12l-4-3.5H3z"/>
+          <path class="sound-toggle__waves" d="M13 7.2a4 4 0 0 1 0 5.6M15.3 5a7 7 0 0 1 0 10"/>
+          <path class="sound-toggle__cross" d="M13.5 7.5l5 5M18.5 7.5l-5 5"/>
+        </svg>
+        <span id="soundLabel">sound on</span>
+      </button>
+    </div>
   </header>
 
   <!-- Phones only: a quiet line saying the room can be panned -->
@@ -155,6 +166,19 @@
     <p class="note__next" id="bookmarkBy"></p>
   </aside>
 
+  <!-- ============ THE SLIP FROM THE TOP SHELF (day 3+) ============ -->
+  <aside class="note slip" id="slip" role="note" aria-label="A slip of paper from the top shelf" tabindex="-1" hidden>
+    <button class="note__close" id="slipClose" type="button" aria-label="Put the slip back">close</button>
+    <p class="note__title">Paris is always a good idea, especially in December.</p>
+  </aside>
+
+  <!-- ============ THE ARMCHAIR'S FABRIC SWATCHES (day 3+) ============ -->
+  <aside class="note fabric" id="fabric" role="group" aria-labelledby="fabricTitle" tabindex="-1" hidden>
+    <button class="note__close" id="fabricClose" type="button" aria-label="Put the swatches away">close</button>
+    <h2 class="fabric__title" id="fabricTitle">Fabric swatches</h2>
+    <div class="swatches" id="swatches"></div>
+    <p class="fabric__name" id="fabricName" aria-live="polite">emerald velvet</p>
+  </aside>
 
   <!-- Says "Postcard saved" to screen readers after the stamp is used -->
   <p class="visually-hidden" id="postcardStatus" role="status"></p>

@@ -40,14 +40,20 @@ const SCONCES = {
 };
 
 const LAYERS = {
+  // The ladder comes first, so it sits BEHIND the reading corner (the side table stays in front).
+  // clip = the ladder's outline (from its alpha), so only the ladder itself can be grabbed.
+  ladder:      { x: 84.627, y: 16.412, w: 10.947, h: 77.399, alt: 'A wooden library ladder leaning on the shelves.',
+                 clip: '0% 72.4%, 7.4% 62.2%, 42.9% 16.9%, 55% 5.2%, 82.6% 0.4%, 92.9% 0.2%, 99.3% 1.4%, 35.5% 97.4%, 30.5% 99.4%, 0% 95.2%' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
                   glow: { x: 81.4, y: 62, size: 11 } },
+  // The armchair again, cut out on its own and laid exactly over the one in the corner, so it can be recovered
+  armchair:    { x: 57.453, y: 57.371, w: 17.042, h: 33.588, alt: '',
+                 clip: '0.2% 44.3%, 37.8% 5.4%, 41.9% 2.1%, 48.3% 1.2%, 65.8% 0.4%, 87.9% 1.2%, 99.3% 2.1%, 88.4% 93.6%, 85.2% 97.7%, 79% 99.4%, 64.2% 98.1%, 6.2% 89.9%, 2.5% 85.3%, 0.7% 55.9%' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
-  ladder:       { x: 85.908, y: 17.246, w: 9.278,  h: 76.773, alt: 'A wooden library ladder leaning on the shelves.' },
   cat:          { x: 45.536, y: 64.534, w: 8.89,   h: 7.163,  alt: 'A ginger cat asleep on a cushion on the windowsill.' },
   poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
@@ -58,6 +64,7 @@ const LAYERS = {
 /* ---------- 3. Day schedule ----------
    One entry per day. To add a new day later, you only edit its entry here.
    - layer:  name of the object that appears (a key of LAYERS), or null
+   - also:   more layers that come with it, without the "arrive" glow
    - interaction: something that becomes touchable from that day on
    - title / text: what the note says (the note is the only thing that
                    introduces today's new thing: there's no circle or label) */
@@ -69,9 +76,9 @@ const DAYS = [
   { day: 2,  layer: 'corner',
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: 'ladder',
+  { day: 3,  layer: 'ladder', also: ['armchair'],   // also: layers that arrive quietly with it
     title: 'The library ladder',
-    text: 'It rolls along a brass rail all the way to the top shelf, where the oldest books are kept.' },
+    text: 'Roll it along its brass rail, all the way to the left: one book on the top shelf has been waiting for someone to reach it. And touch the armchair, the old velvet swatches are still tucked in its cushion.' },
   { day: 4,  layer: null, interaction: 'candle',
     title: 'Light the candle',
     text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
@@ -187,11 +194,12 @@ function buildLayers(currentDay) {
 
   // Which objects are in the room today? Every layer from day 1 up to today.
   const visible = DAYS
-    .filter(entry => entry.day <= currentDay && entry.layer)
-    .map(entry => entry.layer);
+    .filter(entry => entry.day <= currentDay)
+    .flatMap(entry => [entry.layer, ...(entry.also || [])])
+    .filter(Boolean);
   const todaysLayer = DAYS[currentDay - 1].layer;
 
-  // Walk LAYERS in stacking order, so the ladder always sits in front of the corner, etc.
+  // Walk LAYERS in stacking order, so the corner always sits in front of the ladder, etc.
   Object.entries(LAYERS).forEach(([name, layer]) => {
     if (!visible.includes(name)) return;
 
@@ -200,7 +208,9 @@ function buildLayers(currentDay) {
     img.src = `assets/objects/${name}.webp`;
     img.alt = layer.alt;
     img.decoding = 'async';
+    img.id = `layer-${name}`;
     placeInScene(img, layer);
+    if (layer.clip) img.style.clipPath = `polygon(${layer.clip})`;
     if (name === todaysLayer) img.classList.add('is-new');
     container.appendChild(img);
 
@@ -426,24 +436,74 @@ function setupSconces(lights) {
   });
 }
 
-// A very quiet, tiny "click", made by the browser itself (no sound file).
-// Browsers only allow sound after the visitor has clicked, which is exactly when we play it.
-let audio = null;
-function clickSound() {
+// Every sound is made by the browser itself (Web Audio, no sound files) and goes
+// through one master volume, so the speaker toggle (top right) silences them all:
+// the sconces, the ladder, and later the record player and Santa's call.
+// Browsers only allow sound after the visitor has clicked or touched something,
+// and that's the only time we ever start one.
+const SOUND_KEY = 'librairie-de-noel:sound';
+const sound = { ctx: null, master: null, on: true };
+try { sound.on = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* blocked: default on */ }
+
+// The output to connect a sound to, or null when sound is off / not possible
+function soundOut() {
+  if (!sound.on) return null;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const t = audio.currentTime;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1400, t);
-    osc.frequency.exponentialRampToValueAtTime(500, t + 0.03);
-    gain.gain.setValueAtTime(0.03, t);                       // very quiet
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + 0.06);
-  } catch { /* no sound, no problem */ }
+    if (!sound.ctx) {
+      sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      sound.master = sound.ctx.createGain();
+      sound.master.connect(sound.ctx.destination);
+    }
+    if (sound.ctx.state === 'suspended') sound.ctx.resume();
+    return sound.master;
+  } catch { return null; }
+}
+
+// Two seconds of soft "brown" noise (deeper than white noise): the raw material for wood sounds
+function noiseBuffer(ctx) {
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < data.length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 3.5;
+  }
+  return buffer;
+}
+
+function setupSoundToggle() {
+  const button = document.getElementById('soundToggle');
+  const label = document.getElementById('soundLabel');
+  const show = () => {
+    label.textContent = sound.on ? 'sound on' : 'sound off';
+    button.classList.toggle('is-off', !sound.on);
+  };
+  show();
+  button.addEventListener('click', () => {
+    sound.on = !sound.on;
+    try { localStorage.setItem(SOUND_KEY, sound.on ? 'on' : 'off'); } catch { /* fine */ }
+    if (sound.master) sound.master.gain.setTargetAtTime(sound.on ? 1 : 0, sound.ctx.currentTime, 0.05);
+    show();
+    if (sound.on) clickSound();
+  });
+}
+
+// A very quiet, tiny "click"
+function clickSound() {
+  const out = soundOut();
+  if (!out) return;
+  const ctx = sound.ctx;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1400, t);
+  osc.frequency.exponentialRampToValueAtTime(500, t + 0.03);
+  gain.gain.setValueAtTime(0.03, t);                       // very quiet
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  osc.connect(gain).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.06);
 }
 
 
@@ -1327,6 +1387,382 @@ function setupBookmarks(currentDay) {
 }
 
 
+/* ---------- 10e. The rolling ladder (from day 3) ----------
+   Drag the ladder sideways along its brass rail (mouse, touch or arrow keys).
+   It's heavy: it follows the pointer a little late, glides on when you let go,
+   overshoots a touch and settles. It stays where you leave it.
+   Rolled all the way left, it reaches a book on the top shelf that tilts out:
+   click it and a paper slip drops out. */
+
+const LADDER = {
+  min: -9, max: 1.5,          // how far it rolls, in % of the scene width from home
+  slope: -0.35,               // the rail's angle in degrees: rolling left = slightly up
+};
+// The book that tilts out (one spine on the top shelf, % of the scene)
+const TOP_BOOK = { x: 90.22, y: 14.64, w: 0.76, h: 6.7 };
+const ROLLED_KEY = 'librairie-de-noel:ladder-rolled';
+
+function setupLadder(currentDay) {
+  if (currentDay < 3) return;
+  const ladder = document.getElementById('layer-ladder');
+  const box = LAYERS.ladder;
+  const inner = document.querySelector('.scene__inner');
+
+  ladder.classList.add('layer--ladder');
+  ladder.tabIndex = 0;
+  ladder.setAttribute('role', 'slider');
+  ladder.setAttribute('aria-label', 'Roll the library ladder along its rail');
+  ladder.setAttribute('aria-valuemin', '0');
+  ladder.setAttribute('aria-valuemax', '100');
+
+  // The rail's slope, turned into "how many % of the ladder's height per % of the scene's width"
+  // (a negative slope = the rail rises to the left, so rolling left lifts the ladder a little)
+  const tan = -Math.tan(LADDER.slope * Math.PI / 180);
+  const yPerX = tan * SCENE.width / SCENE.height * 100 / box.h;
+
+  let x = 0, v = 0, target = 0;      // position, speed (per frame), where it's heading
+  let dragging = false, frame = 0, startX = 0, startTarget = 0, sceneWidth = 1, moved = 0;
+
+  function apply() {
+    // translate in % of the ladder's own size, so it stays glued to the picture at any screen size
+    ladder.style.translate = `${x / box.w * 100}% ${x * yPerX}%`;
+    ladder.setAttribute('aria-valuenow', String(Math.round((x - LADDER.min) / (LADDER.max - LADDER.min) * 100)));
+    book.classList.toggle('is-out', x < LADDER.min + 1.2);
+  }
+
+  // Spring physics, one step per frame: stiffer and more damped while held (follows),
+  // softer once let go (glides on, overshoots a little, settles)
+  function tick() {
+    const k = dragging ? 0.14 : 0.045;
+    const damping = dragging ? 0.7 : 0.78;
+    v = (v + (target - x) * k) * damping;
+    x += v;
+    apply();
+    rolling.speed(Math.abs(v));
+    if (!dragging && Math.abs(v) < 0.0008 && Math.abs(target - x) < 0.002) {
+      x = target;
+      apply();
+      rolling.speed(0);
+      frame = 0;
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function run() {
+    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no glide: it simply moves
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  ladder.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    dragging = true;
+    moved = 0;
+    startX = e.clientX;
+    startTarget = target;
+    sceneWidth = document.getElementById('scene').getBoundingClientRect().width;
+    try { ladder.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+    ladder.classList.add('is-grabbed');
+    rolling.start();
+    run();
+  });
+  ladder.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = (e.clientX - startX) / sceneWidth * 100;
+    moved = Math.max(moved, Math.abs(dx));
+    target = clamp(startTarget + dx, LADDER.min, LADDER.max);
+    if (moved > 0.5) firstRoll();
+    run();
+  });
+  const release = () => {
+    if (!dragging) return;
+    dragging = false;
+    ladder.classList.remove('is-grabbed');
+    // Let go: it catches up with the hand, keeps a little of its speed (it's heavy),
+    // and stays wherever it stops
+    target = clamp(target + v * 5, LADDER.min, LADDER.max);
+    if (moved > 0.5) rolling.clunk();
+    rolling.stop();
+    run();
+  };
+  ladder.addEventListener('pointerup', release);
+  ladder.addEventListener('pointercancel', release);
+  ladder.addEventListener('lostpointercapture', release);
+
+  ladder.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1.5, ArrowRight: 1.5, Home: -99, End: 99 }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    target = clamp(target + step, LADDER.min, LADDER.max);
+    firstRoll();
+    run();
+  });
+
+  // First visit: a tiny handwritten hint beside it, gone after the first roll
+  const hint = document.createElement('p');
+  hint.className = 'ladder-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = 'psst, it rolls';
+  let rolledBefore = false;
+  try { rolledBefore = localStorage.getItem(ROLLED_KEY) === '1'; } catch { /* show it */ }
+  hint.hidden = rolledBefore;
+  function firstRoll() {
+    if (hint.hidden || hint.classList.contains('is-gone')) return;
+    hint.classList.add('is-gone');
+    try { localStorage.setItem(ROLLED_KEY, '1'); } catch { /* fine */ }
+  }
+
+  // The book on the top shelf: a copy of that bit of the room picture (no new image),
+  // tilted out from its bottom corner, with the dark gap it leaves behind
+  const book = document.createElement('button');
+  book.type = 'button';
+  book.className = 'shelf-book';
+  book.setAttribute('aria-label', 'Take the book that sticks out on the top shelf');
+  placeInScene(book, TOP_BOOK);
+  const picture = document.createElement('span');
+  picture.className = 'shelf-book__spine';
+  picture.style.backgroundSize = `${100 / TOP_BOOK.w * 100}% ${100 / TOP_BOOK.h * 100}%`;
+  picture.style.backgroundPosition = `${TOP_BOOK.x / (100 - TOP_BOOK.w) * 100}% ${TOP_BOOK.y / (100 - TOP_BOOK.h) * 100}%`;
+  book.append(picture);
+  inner.append(hint, book);
+
+  const slip = document.getElementById('slip');
+  book.addEventListener('click', () => (slip.hidden ? showSlip() : hideSlip()));
+  function showSlip() {
+    slip.hidden = false;
+    book.setAttribute('aria-expanded', 'true');
+    placeSlip();
+    slip.focus({ preventScroll: true });
+  }
+  function hideSlip(returnFocus = true) {
+    if (slip.hidden) return;
+    slip.hidden = true;
+    book.setAttribute('aria-expanded', 'false');
+    if (returnFocus && book.classList.contains('is-out')) book.focus({ preventScroll: true });
+  }
+  // Under the book, as if it just fell out. Phones: centred, under the title.
+  function placeSlip() {
+    const r = book.getBoundingClientRect();
+    const w = slip.offsetWidth, h = slip.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.left + r.width / 2 - w / 2;
+    const top = vw < 640 ? 96 : r.bottom + 12;
+    slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  book.setAttribute('aria-expanded', 'false');
+  document.getElementById('slipClose').addEventListener('click', () => hideSlip());
+  slip.addEventListener('keydown', e => { if (e.key === 'Escape') hideSlip(); });
+  document.addEventListener('pointerdown', e => {
+    if (!slip.hidden && !slip.contains(e.target) && !book.contains(e.target)) hideSlip(false);
+  });
+  window.addEventListener('resize', () => { if (!slip.hidden) placeSlip(); });
+
+  const rolling = ladderSound();
+  apply();
+}
+
+// The ladder's sound: a soft wooden rumble whose volume follows the speed (silent when
+// still), with a faint creak on top, and a small low "clunk" when it's let go.
+function ladderSound() {
+  let nodes = null;
+  return {
+    start() {
+      const out = soundOut();
+      if (!out || nodes) return;
+      const ctx = sound.ctx;
+      const source = ctx.createBufferSource();
+      source.buffer = noiseBuffer(ctx);
+      source.loop = true;
+      // the rumble: the wheels on the rail, low and warm
+      const low = ctx.createBiquadFilter();
+      low.type = 'bandpass'; low.frequency.value = 170; low.Q.value = 0.8;
+      const rumble = ctx.createGain();
+      rumble.gain.value = 0;
+      // the creak: a narrow, woody resonance, much quieter
+      const wood = ctx.createBiquadFilter();
+      wood.type = 'bandpass'; wood.frequency.value = 620; wood.Q.value = 9;
+      const creak = ctx.createGain();
+      creak.gain.value = 0;
+      source.connect(low).connect(rumble).connect(out);
+      source.connect(wood).connect(creak).connect(out);
+      source.start();
+      nodes = { ctx, source, rumble, creak, wood };
+    },
+    speed(s) {                                       // s = % of the scene per frame
+      if (!nodes) return;
+      const level = Math.min(s / 0.35, 1);
+      const t = nodes.ctx.currentTime;
+      nodes.rumble.gain.setTargetAtTime(level * 0.11, t, 0.06);
+      nodes.creak.gain.setTargetAtTime(level * level * 0.05, t, 0.08);
+      nodes.wood.frequency.setTargetAtTime(560 + level * 160, t, 0.1);   // the creak bends a little with speed
+    },
+    stop() {
+      if (!nodes) return;
+      const { ctx, source, rumble, creak } = nodes;
+      const t = ctx.currentTime;
+      rumble.gain.setTargetAtTime(0, t + 0.25, 0.15);  // the glide after letting go still rolls a bit
+      creak.gain.setTargetAtTime(0, t + 0.1, 0.1);
+      source.stop(t + 1.2);
+      nodes = null;
+    },
+    clunk() {
+      const out = soundOut();
+      if (!out) return;
+      const ctx = sound.ctx;
+      const t = ctx.currentTime + 0.12;
+      const osc = ctx.createOscillator();              // a low wooden thump
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(120, t);
+      osc.frequency.exponentialRampToValueAtTime(58, t + 0.12);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.09, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      osc.connect(gain).connect(out);
+      osc.start(t);
+      osc.stop(t + 0.3);
+      const knock = ctx.createBufferSource();          // + a tiny muffled knock of wood
+      knock.buffer = noiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = 500;
+      const kGain = ctx.createGain();
+      kGain.gain.setValueAtTime(0.06, t);
+      kGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      knock.connect(filter).connect(kGain).connect(out);
+      knock.start(t);
+      knock.stop(t + 0.08);
+    },
+  };
+}
+
+
+/* ---------- 10f. The armchair's velvets (from day 3) ----------
+   Click (or tap) the armchair: a little card of fabric swatches. Choosing one
+   recolours only the armchair picture with a CSS filter. Not saved: a refresh
+   brings back the green. */
+
+const VELVETS = [
+  { name: 'emerald',       filter: 'brightness(1)' },   // the original
+  { name: 'bordeaux',      filter: 'hue-rotate(-90deg) saturate(1.8) brightness(0.68) contrast(1.05)' },
+  { name: 'midnight blue', filter: 'hue-rotate(175deg) saturate(1.3) brightness(0.72)' },
+  { name: 'mustard',       filter: 'hue-rotate(-40deg) saturate(1.9) brightness(1.2)' },
+  { name: 'plum',          filter: 'hue-rotate(-135deg) saturate(1.25) brightness(0.72)' },
+];
+
+function setupArmchair(currentDay) {
+  if (currentDay < 3) return;
+  const chair = document.getElementById('layer-armchair');
+  const card = document.getElementById('fabric');
+  const list = document.getElementById('swatches');
+  const nameText = document.getElementById('fabricName');
+
+  chair.classList.add('layer--armchair');
+  chair.tabIndex = 0;
+  chair.setAttribute('role', 'button');
+  chair.setAttribute('aria-label', 'Choose a velvet for the armchair');
+  chair.setAttribute('aria-expanded', 'false');
+
+  const fill = armchairFill(chair);
+  VELVETS.forEach((velvet, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `swatch swatch--${velvet.name.split(' ')[0]}`;
+    button.setAttribute('aria-label', `${velvet.name} velvet`);
+    button.setAttribute('aria-pressed', String(i === 0));
+    button.addEventListener('click', () => {
+      chair.style.setProperty('--velvet', velvet.filter);
+      fill.style.setProperty('--velvet', velvet.filter);
+      nameText.textContent = `${velvet.name} velvet`;
+      list.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    });
+    list.append(button);
+  });
+
+  const open = () => {
+    card.hidden = false;
+    chair.setAttribute('aria-expanded', 'true');
+    place();
+    card.focus({ preventScroll: true });
+  };
+  const close = (returnFocus = true) => {
+    if (card.hidden) return;
+    card.hidden = true;
+    chair.setAttribute('aria-expanded', 'false');
+    if (returnFocus) chair.focus({ preventScroll: true });
+  };
+  chair.addEventListener('click', () => (card.hidden ? open() : close(false)));
+  chair.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.hidden ? open() : close(); }
+  });
+  document.getElementById('fabricClose').addEventListener('click', () => close());
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', e => {
+    if (!card.hidden && !card.contains(e.target) && e.target !== chair) close(false);
+  });
+
+  // Desktop: left of the armchair, level with its back. Phones: centred, under the title.
+  function place() {
+    const r = chair.getBoundingClientRect();
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.left - 24 - w;
+    const top = vw < 640 ? 96 : r.top;
+    card.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  window.addEventListener('resize', () => { if (!card.hidden) place(); });
+}
+
+// armchair.webp stops a little short on the right (the right arm stays in corner.webp).
+// So that the whole chair changes colour, this canvas copies just the green velvet
+// pixels of the corner picture around the chair (not the ones armchair.webp already
+// covers) and gets the same filter. Everything here is in scene pixels: both
+// pictures are at their original size in the scene.
+function armchairFill(chair) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'layer layer--armchair-fill';
+  canvas.setAttribute('aria-hidden', 'true');
+  const box = { x: 1480, y: 831, w: 525, h: 478 };     // the chair + its right arm (not the table)
+  canvas.width = box.w;
+  canvas.height = box.h;
+  placeInScene(canvas, {
+    x: box.x / SCENE.width * 100, y: box.y / SCENE.height * 100,
+    w: box.w / SCENE.width * 100, h: box.h / SCENE.height * 100,
+  });
+  chair.after(canvas);
+
+  const corner = document.getElementById('layer-corner');
+  const toPx = (layer, key, size) => Math.round(layer[key] / 100 * size);
+  Promise.all([corner.decode(), chair.decode()]).then(() => {
+    const o = canvas.getContext('2d', { willReadFrequently: true });
+    o.drawImage(chair, toPx(LAYERS.armchair, 'x', SCENE.width) - box.x, toPx(LAYERS.armchair, 'y', SCENE.height) - box.y);
+    const covered = o.getImageData(0, 0, box.w, box.h).data;
+    o.clearRect(0, 0, box.w, box.h);
+    o.drawImage(corner, toPx(LAYERS.corner, 'x', SCENE.width) - box.x, toPx(LAYERS.corner, 'y', SCENE.height) - box.y);
+    const image = o.getImageData(0, 0, box.w, box.h);
+    const d = image.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const sat = max ? (max - min) / max : 0;
+      let hue = 0;                                     // 0–360, only needed roughly
+      if (max !== min) {
+        if (max === r) hue = 60 * (((g - b) / (max - min)) % 6);
+        else if (max === g) hue = 60 * ((b - r) / (max - min) + 2);
+        else hue = 60 * ((r - g) / (max - min) + 4);
+      }
+      if (hue < 0) hue += 360;
+      // olive-to-green (in the lamplight the velvet sits around 40–90°), not the brown wood (~30°)
+      const green = hue < 175 && max < 230 ? clamp((hue - 34) / 8, 0, 1) * clamp((sat - 0.1) / 0.15, 0, 1) : 0;
+      d[i + 3] = Math.round(d[i + 3] * green * (1 - covered[i + 3] / 255));
+    }
+    o.putImageData(image, 0, 0);
+  }).catch(() => { /* no fill: only the right arm keeps its green */ });
+  return canvas;
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -1343,6 +1779,9 @@ setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
 setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
+setupLadder(currentDay);           // the rolling ladder + the top-shelf secret (day 3+)
+setupArmchair(currentDay);         // the armchair's velvets (day 3+)
+setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);
 setupSconces(sconceLights);

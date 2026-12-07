@@ -36,6 +36,12 @@
   --paper-ear: color-mix(in srgb, var(--paper) 78%, var(--ink));     /* the folded corner of the tab */
   --ink-30: rgb(43 34 48 / 0.3);
   --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
+  /* The armchair's velvet swatches (day 3): the colours as they look in this lamplight */
+  --velvet-emerald: #3a5238;
+  --velvet-bordeaux: #6a2231;
+  --velvet-midnight: #222c4d;
+  --velvet-mustard: #b98d2f;
+  --velvet-plum: #53284b;
 
   --font-sign: "Gloock", "Iowan Old Style", Georgia, serif;
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
@@ -574,6 +580,183 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .bookmark-note .note__text { font-size: 1.0625rem; }
 
+/* ---------- The rolling ladder (from day 3) ---------- */
+
+/* script.js moves it with the translate property (not transform), so it never
+   fights the "arrive" animation. touch-action: none = on a phone, dragging the
+   ladder rolls it instead of panning the room. */
+.layer--ladder {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  transition: filter 0.25s var(--ease);
+}
+.layer--ladder.is-grabbed { cursor: grabbing; }
+/* The ladder is clipped to its own outline, so a focus ring would be cut off:
+   keyboard focus lights it up a little instead */
+.layer--ladder:focus-visible { filter: brightness(1.3); }
+
+/* "psst, it rolls": handwritten, beside the ladder, first visit only */
+.ladder-hint {
+  position: absolute;
+  left: 86.6%;
+  top: 47%;
+  translate: -100% 0;
+  rotate: -5deg;
+  font-family: var(--font-hand);
+  font-size: clamp(0.8125rem, 0.9vw, 1rem);
+  line-height: 1.6;
+  color: var(--cream-85);
+  text-shadow: 0 1px 10px var(--shade);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fade-in 1s var(--ease) 3.4s backwards;
+  transition: opacity 0.6s var(--ease);
+}
+.ladder-hint[hidden] { display: none; }
+.ladder-hint.is-gone { opacity: 0; }
+
+/* The book on the top shelf: a copy of its spine from the room picture,
+   flat (invisible) until the ladder reaches it, then tilted out of the row.
+   The dark box-shadow behind it is the gap it leaves on the shelf. */
+.shelf-book {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--plum) 70%, black);   /* the dark gap on the shelf */
+  visibility: hidden;
+  cursor: pointer;
+  transition: visibility 0s 0.5s;
+}
+.shelf-book__spine {
+  position: absolute;
+  inset: 0;
+  background-image: url("assets/room-empty.webp");
+  transform-origin: 0 100%;       /* it tips out from its bottom-left corner */
+  transition: rotate 0.5s var(--ease), box-shadow 0.5s var(--ease), filter 0.5s var(--ease);
+}
+.shelf-book.is-out { visibility: visible; transition: none; }
+.shelf-book.is-out .shelf-book__spine {
+  rotate: -9deg;
+  filter: brightness(1.25);
+  box-shadow: 3px 2px 6px var(--paper-shadow);
+}
+.shelf-book.is-out:hover .shelf-book__spine { filter: brightness(1.45); }
+/* A bigger invisible target for fingers (44px), centred on the spine */
+.shelf-book::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}
+.shelf-book:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 4px; }
+
+/* The slip that falls out of it: the note's paper, small, dropping in */
+.note.slip {
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  z-index: 5;
+  width: 250px;
+  padding: 34px 22px 18px;
+  rotate: 3deg;
+  animation: slip-drop 0.6s var(--ease) backwards;
+}
+.note.slip::before { display: none; }          /* a loose slip: no tape */
+.slip .note__title { margin: 0; font-size: 1.0625rem; }
+@keyframes slip-drop {
+  from { opacity: 0; transform: translateY(-48px) rotate(-10deg); }
+}
+
+/* ---------- The armchair's velvets (from day 3) ---------- */
+
+.layer--armchair {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  filter: var(--velvet, brightness(1));       /* the chosen velvet (set by script.js) */
+  transition: filter 0.4s var(--ease);
+}
+/* The bit of the chair that only exists in corner.webp (see armchairFill in script.js) */
+.layer--armchair-fill {
+  filter: var(--velvet, brightness(1));
+  transition: filter 0.4s var(--ease);
+}
+/* Clipped to its outline, so a focus ring would be cut off: keyboard focus lifts it a little */
+.layer--armchair:focus-visible { filter: var(--velvet, brightness(1)) brightness(1.25); }
+
+.note.fabric {
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  z-index: 5;
+  width: 280px;
+  padding: 26px 22px 18px;
+  rotate: -1.5deg;
+  animation: fade-in 0.35s var(--ease) backwards;
+}
+.fabric__title {
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.fabric__name {
+  margin-top: 8px;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-70);
+}
+
+/* Five round swatches. The button is 44px for fingers; the velvet circle is
+   drawn inside it, with a soft inner light and shade so it reads as fabric. */
+.swatches {
+  display: flex;
+  gap: 4px;
+  margin: 14px -6px 0;
+}
+.swatch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.swatch::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow:
+    inset 2px 3px 5px color-mix(in srgb, var(--cream) 22%, transparent),
+    inset -3px -4px 6px var(--paper-shadow),
+    0 1px 2px var(--paper-shadow);
+  transition: scale 0.2s var(--ease);
+}
+.swatch:hover::before { scale: 1.08; }
+.swatch[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+.swatch:focus-visible { outline: 1.5px solid var(--ink-70); outline-offset: -1px; }
+.swatch--emerald  { --swatch: var(--velvet-emerald); }
+.swatch--bordeaux { --swatch: var(--velvet-bordeaux); }
+.swatch--midnight { --swatch: var(--velvet-midnight); }
+.swatch--mustard  { --swatch: var(--velvet-mustard); }
+.swatch--plum     { --swatch: var(--velvet-plum); }
+
 /* ---------- 6. Interface: title + counter (top) ---------- */
 
 /* Readability: a soft dark shade along the top and bottom edges.
@@ -612,6 +795,48 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   line-height: 1;
   white-space: nowrap;
 }
+
+/* Right side: the counter, and the sound switch under it */
+.hud__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+/* The sound switch: a small speaker + "sound on/off", in the printed serif */
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--cream-70);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.9375rem;
+  text-shadow: inherit;
+  cursor: pointer;
+  pointer-events: auto;           /* .hud ignores the mouse, the switch must not */
+  transition: color 0.2s var(--ease);
+}
+.sound-toggle:hover { color: var(--cream); }
+.sound-toggle:focus-visible { outline: 1.5px solid var(--cream); outline-offset: -4px; }
+.sound-toggle__icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sound-toggle__cross { display: none; }
+.sound-toggle.is-off .sound-toggle__waves { display: none; }
+.sound-toggle.is-off .sound-toggle__cross { display: inline; }
 
 .counter {
   font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem); /* 17px → 21px */
