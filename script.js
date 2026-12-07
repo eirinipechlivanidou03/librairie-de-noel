@@ -41,16 +41,14 @@ const SCONCES = {
 
 const LAYERS = {
   // The ladder comes first, so it sits BEHIND the reading corner (the side table stays in front).
-  // clip = the ladder's outline (from its alpha), so only the ladder itself can be grabbed.
-  ladder:      { x: 84.627, y: 16.412, w: 10.947, h: 77.399, v: 3, alt: 'A wooden library ladder leaning on the shelves.',
-                 clip: '0% 76.7%, 1.4% 74.2%, 11.3% 60.7%, 45.7% 16.9%, 55% 5.2%, 85.8% 0.4%, 97.9% 0.7%, 35.5% 97.4%, 30.5% 99.4%, 0% 95.2%' },
+  // v = a version number, bumped when the picture is replaced (so browsers fetch the new one)
+  ladder:      { x: 81.731, y: 15.841, w: 14.247, h: 76.704, v: 5, alt: 'A wooden library ladder leaning on the shelves.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
                   glow: { x: 81.4, y: 62, size: 11 } },
   // The armchair again, cut out on its own and laid exactly over the one in the corner, so it can be recovered
-  armchair:    { x: 57.453, y: 57.371, w: 17.042, h: 33.588, alt: '',
-                 clip: '0.2% 44.3%, 37.8% 5.4%, 41.9% 2.1%, 48.3% 1.2%, 65.8% 0.4%, 87.9% 1.2%, 99.3% 2.1%, 88.4% 93.6%, 85.2% 97.7%, 79% 99.4%, 64.2% 98.1%, 6.2% 89.9%, 2.5% 85.3%, 0.7% 55.9%' },
+  armchair:    { x: 57.531, y: 57.302, w: 19.643, h: 31.85, v: 5, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
@@ -210,7 +208,6 @@ function buildLayers(currentDay) {
     img.decoding = 'async';
     img.id = `layer-${name}`;
     placeInScene(img, layer);
-    if (layer.clip) img.style.clipPath = `polygon(${layer.clip})`;
     if (name === todaysLayer) img.classList.add('is-new');
     container.appendChild(img);
 
@@ -1389,21 +1386,22 @@ function setupBookmarks(currentDay) {
 
 /* ---------- 10e. The rolling ladder (from day 3) ----------
    Drag the ladder along its brass rail (mouse, touch or arrow keys). It hangs
-   from a hook at its top, so it moves along the rail's angle and swings from
-   that hook: while it rolls the bottom lags behind a little, and when you let
-   go it swings back and settles. It's a little brighter and warmer near the
-   reading lamp. It stays where you leave it.
+   from the hooks at its top, so it moves along the rail's angle, follows the
+   hand with a calm ease, and only leans a hair while it moves (the bottom
+   lags a little), settling back straight when it stops. It's a little
+   brighter and warmer near the reading lamp. It stays where you leave it.
    Rolled all the way left, a bookmark ribbon slides out of the book next to
    its top: click it and a paper slip drops out. */
 
 const LADDER = {
-  min: -7, max: 1,            // how far it rolls, in % of the scene width from home
+  min: -6, max: 1,            // how far it rolls, in % of the scene width from home
   rail: -0.377,               // the brass rail's slope (scene px down per px right): it rises to the right
-  hook: '90.8% 2%',           // the hook at the top of the ladder (in % of the ladder picture)
-  maxTilt: 1.5,               // degrees, while rolling
+  hook: '79% 2%',             // between the two hooks at the top of the ladder (in % of the picture)
+  follow: 0.15,               // how much of the way to the hand it covers each frame (eased follow)
+  maxTilt: 0.4,               // degrees, only while it moves
 };
 // The book next to the ladder's top (when it's rolled all the way left): its spine, % of the scene
-const TOP_BOOK = { x: 89.3, y: 16.2, h: 6.6 };
+const TOP_BOOK = { x: 90.63, y: 14.7, h: 8.1 };
 const ROLLED_KEY = 'librairie-de-noel:ladder-rolled';
 // The same ribbon as the hidden bookmarks, but hanging down, with its forked end at the bottom
 const HANGING_RIBBON_SVG = '<svg class="bookmark__ribbon" viewBox="0 0 8 18" aria-hidden="true"><path d="M1 0 H7 V18 L4 14.8 L1 18 Z" fill="currentColor"/></svg>';
@@ -1413,9 +1411,7 @@ function setupLadder(currentDay) {
   const ladder = document.getElementById('layer-ladder');
   const box = LAYERS.ladder;
 
-  // The rig: a box exactly where the ladder is, that moves, swings and casts the shadow.
-  // The ladder picture inside keeps its clip-path (so only the ladder can be grabbed),
-  // and the shadow on the rig isn't cut off by that clip.
+  // The rig: a box exactly where the ladder is, that moves, leans and casts the soft shadow
   const rig = document.createElement('div');
   rig.className = 'ladder-rig';
   placeInScene(rig, box);
@@ -1437,7 +1433,7 @@ function setupLadder(currentDay) {
   const yPerX = LADDER.rail * SCENE.width / (box.h / 100 * SCENE.height);
 
   let x = 0, v = 0, target = 0;      // position (% of scene width), speed (per frame), where it's heading
-  let angle = 0, spin = 0;           // the swing (degrees) and its speed
+  let angle = 0;                     // the lean (degrees)
   let dragging = false, frame = 0, startX = 0, startTarget = 0, sceneWidth = 1, moved = 0;
 
   function apply() {
@@ -1451,25 +1447,21 @@ function setupLadder(currentDay) {
     if (x < LADDER.min + 0.5) revealRibbon();
   }
 
-  // Springs, one step per frame.
-  // Rolling: stiffer while held (follows the hand), softer once let go (glides, settles).
-  // Swinging: while rolling, the bottom lags behind (tilt against the movement);
-  // let go, it swings back through 0 two or three times, smaller each time (~0.9s).
+  // One step per frame, no springs (so no bounce):
+  // the ladder covers 15% of the way to the hand each frame (a calm ease-out),
+  // and leans against the movement by at most 0.4deg; once it stops, the lean
+  // eases back to 0 in about 300ms.
   function tick() {
-    const k = dragging ? 0.14 : 0.045;
-    const damping = dragging ? 0.7 : 0.78;
-    v = (v + (target - x) * k) * damping;
-    x += v;
-    const tilt = dragging ? clamp(v * 5, -LADDER.maxTilt, LADDER.maxTilt) : 0;
-    spin = (spin + (tilt - angle) * (dragging ? 0.2 : 0.11)) * (dragging ? 0.6 : 0.86);
-    angle = clamp(angle + spin, -LADDER.maxTilt, LADDER.maxTilt);
+    const before = x;
+    x += (target - x) * LADDER.follow;
+    v = x - before;
+    const lean = dragging ? clamp(v * 2.5, -LADDER.maxTilt, LADDER.maxTilt) : 0;
+    angle += (lean - angle) * 0.2;
     apply();
     rolling.speed(Math.abs(v));
-    const still = Math.abs(v) < 0.0008 && Math.abs(target - x) < 0.002;
-    const level = Math.abs(spin) < 0.002 && Math.abs(angle) < 0.01;
-    if (!dragging && still && level) {
+    if (!dragging && Math.abs(target - x) < 0.002 && Math.abs(angle) < 0.005) {
       x = target;
-      angle = spin = 0;
+      angle = 0;
       apply();
       rolling.speed(0);
       frame = 0;
@@ -1478,7 +1470,7 @@ function setupLadder(currentDay) {
     frame = requestAnimationFrame(tick);
   }
   function run() {
-    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no glide, no swing: it simply moves
+    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no easing, no lean: it simply moves
     if (!frame) frame = requestAnimationFrame(tick);
   }
 
@@ -1507,9 +1499,7 @@ function setupLadder(currentDay) {
     if (!dragging) return;
     dragging = false;
     ladder.classList.remove('is-grabbed');
-    // Let go: it catches up with the hand, keeps a little of its speed (it's heavy),
-    // and stays wherever it stops
-    target = clamp(target + v * 5, LADDER.min, LADDER.max);
+    // Let go: it finishes rolling to where the hand was, and stays there
     if (moved > 0.5) rolling.clunk();
     rolling.stop();
     run();
@@ -1709,7 +1699,7 @@ function setupArmchair(currentDay) {
     VELVETS.filter(v => v.file).forEach(velvet => {
       const img = document.createElement('img');
       img.className = 'layer armchair-velvet';
-      img.src = `assets/objects/${velvet.file}.webp`;
+      img.src = `assets/objects/${velvet.file}.webp?v=${LAYERS.armchair.v}`;
       img.alt = '';
       img.decoding = 'async';
       placeInScene(img, LAYERS.armchair);
