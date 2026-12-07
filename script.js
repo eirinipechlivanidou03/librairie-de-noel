@@ -1673,16 +1673,18 @@ function ladderSound() {
 
 
 /* ---------- 10f. The armchair's velvets (from day 3) ----------
-   Click (or tap) the armchair: a little card of fabric swatches. Choosing one
-   recolours only the armchair picture with a CSS filter. Not saved: a refresh
-   brings back the green. */
+   Click (or tap) the armchair: a little card of fabric swatches. Each velvet is
+   its own painted picture of the chair (same size and place as armchair.webp),
+   laid over it and crossfaded in. Emerald = the original, no overlay. No CSS
+   filters: they turned the lamp-lit side orange. Not saved: a refresh brings
+   back the green. */
 
 const VELVETS = [
-  { name: 'emerald',       filter: 'brightness(1)' },   // the original
-  { name: 'bordeaux',      filter: 'hue-rotate(-90deg) saturate(1.8) brightness(0.68) contrast(1.05)' },
-  { name: 'midnight blue', filter: 'hue-rotate(175deg) saturate(1.3) brightness(0.72)' },
-  { name: 'mustard',       filter: 'hue-rotate(-40deg) saturate(1.9) brightness(1.2)' },
-  { name: 'plum',          filter: 'hue-rotate(-135deg) saturate(1.25) brightness(0.72)' },
+  { name: 'emerald',       file: null },               // the original
+  { name: 'bordeaux',      file: 'armchair-bordeaux' },
+  { name: 'midnight blue', file: 'armchair-midnight' },
+  { name: 'mustard',       file: 'armchair-mustard' },
+  { name: 'plum',          file: 'armchair-plum' },
 ];
 
 function setupArmchair(currentDay) {
@@ -1698,7 +1700,42 @@ function setupArmchair(currentDay) {
   chair.setAttribute('aria-label', 'Choose a velvet for the armchair');
   chair.setAttribute('aria-expanded', 'false');
 
-  const fill = armchairFill(chair);
+  // The velvet pictures, made the first time the card opens (so they don't load before they're wanted)
+  const overlays = {};
+  let shown = null, stack = 1;
+  function makeOverlays() {
+    if (Object.keys(overlays).length) return;
+    let after = chair;
+    VELVETS.filter(v => v.file).forEach(velvet => {
+      const img = document.createElement('img');
+      img.className = 'layer armchair-velvet';
+      img.src = `assets/objects/${velvet.file}.webp`;
+      img.alt = '';
+      img.decoding = 'async';
+      placeInScene(img, LAYERS.armchair);
+      after.after(img);
+      after = img;
+      overlays[velvet.name] = img;
+    });
+  }
+  // Crossfade: the new velvet fades in ON TOP of the old one, and only then does the
+  // old one go (so the green never shows through halfway)
+  function wear(velvet) {
+    const next = overlays[velvet.name] || null;
+    if (next === shown) return;
+    if (next) {
+      next.style.zIndex = String(++stack);
+      next.classList.remove('is-leaving');
+      next.classList.add('is-shown');
+    }
+    if (shown) {
+      const old = shown;
+      old.classList.toggle('is-leaving', Boolean(next));   // behind the new one: wait, then go
+      old.classList.remove('is-shown');
+    }
+    shown = next;
+  }
+
   VELVETS.forEach((velvet, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1706,8 +1743,7 @@ function setupArmchair(currentDay) {
     button.setAttribute('aria-label', `${velvet.name} velvet`);
     button.setAttribute('aria-pressed', String(i === 0));
     button.addEventListener('click', () => {
-      chair.style.setProperty('--velvet', velvet.filter);
-      fill.style.setProperty('--velvet', velvet.filter);
+      wear(velvet);
       nameText.textContent = `${velvet.name} velvet`;
       list.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     });
@@ -1715,6 +1751,7 @@ function setupArmchair(currentDay) {
   });
 
   const open = () => {
+    makeOverlays();
     card.hidden = false;
     chair.setAttribute('aria-expanded', 'true');
     place();
@@ -1748,55 +1785,6 @@ function setupArmchair(currentDay) {
   }
   window.addEventListener('resize', () => { if (!card.hidden) place(); });
 }
-
-// armchair.webp stops a little short on the right (the right arm stays in corner.webp).
-// So that the whole chair changes colour, this canvas copies just the green velvet
-// pixels of the corner picture around the chair (not the ones armchair.webp already
-// covers) and gets the same filter. Everything here is in scene pixels: both
-// pictures are at their original size in the scene.
-function armchairFill(chair) {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'layer layer--armchair-fill';
-  canvas.setAttribute('aria-hidden', 'true');
-  const box = { x: 1480, y: 831, w: 525, h: 478 };     // the chair + its right arm (not the table)
-  canvas.width = box.w;
-  canvas.height = box.h;
-  placeInScene(canvas, {
-    x: box.x / SCENE.width * 100, y: box.y / SCENE.height * 100,
-    w: box.w / SCENE.width * 100, h: box.h / SCENE.height * 100,
-  });
-  chair.after(canvas);
-
-  const corner = document.getElementById('layer-corner');
-  const toPx = (layer, key, size) => Math.round(layer[key] / 100 * size);
-  Promise.all([corner.decode(), chair.decode()]).then(() => {
-    const o = canvas.getContext('2d', { willReadFrequently: true });
-    o.drawImage(chair, toPx(LAYERS.armchair, 'x', SCENE.width) - box.x, toPx(LAYERS.armchair, 'y', SCENE.height) - box.y);
-    const covered = o.getImageData(0, 0, box.w, box.h).data;
-    o.clearRect(0, 0, box.w, box.h);
-    o.drawImage(corner, toPx(LAYERS.corner, 'x', SCENE.width) - box.x, toPx(LAYERS.corner, 'y', SCENE.height) - box.y);
-    const image = o.getImageData(0, 0, box.w, box.h);
-    const d = image.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      const sat = max ? (max - min) / max : 0;
-      let hue = 0;                                     // 0–360, only needed roughly
-      if (max !== min) {
-        if (max === r) hue = 60 * (((g - b) / (max - min)) % 6);
-        else if (max === g) hue = 60 * ((b - r) / (max - min) + 2);
-        else hue = 60 * ((r - g) / (max - min) + 4);
-      }
-      if (hue < 0) hue += 360;
-      // olive-to-green (in the lamplight the velvet sits around 40–90°), not the brown wood (~30°)
-      const green = hue < 175 && max < 230 ? clamp((hue - 34) / 8, 0, 1) * clamp((sat - 0.1) / 0.15, 0, 1) : 0;
-      d[i + 3] = Math.round(d[i + 3] * green * (1 - covered[i + 3] / 255));
-    }
-    o.putImageData(image, 0, 0);
-  }).catch(() => { /* no fill: only the right arm keeps its green */ });
-  return canvas;
-}
-
 
 /* ---------- 11. Start ---------- */
 

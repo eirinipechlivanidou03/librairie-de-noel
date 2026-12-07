@@ -675,16 +675,18 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   pointer-events: auto;
   cursor: pointer;
   outline: none;
-  filter: var(--velvet, brightness(1));       /* the chosen velvet (set by script.js) */
-  transition: filter 0.4s var(--ease);
-}
-/* The bit of the chair that only exists in corner.webp (see armchairFill in script.js) */
-.layer--armchair-fill {
-  filter: var(--velvet, brightness(1));
-  transition: filter 0.4s var(--ease);
 }
 /* Clipped to its outline, so a focus ring would be cut off: keyboard focus lifts it a little */
-.layer--armchair:focus-visible { filter: var(--velvet, brightness(1)) brightness(1.25); }
+.layer--armchair:focus-visible { filter: brightness(1.25); }
+
+/* The painted velvets over the chair: crossfaded with opacity only (400ms).
+   The one leaving waits until the new one is in, so the green never shows between. */
+.armchair-velvet {
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.armchair-velvet.is-shown { opacity: 1; }
+.armchair-velvet.is-leaving { transition-delay: 0.4s; }
 
 .note.fabric {
   left: auto;
