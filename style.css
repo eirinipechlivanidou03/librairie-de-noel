@@ -582,9 +582,22 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* ---------- The rolling ladder (from day 3) ---------- */
 
-/* script.js moves it with the translate property (not transform), so it never
-   fights the "arrive" animation. touch-action: none = on a phone, dragging the
-   ladder rolls it instead of panning the room. */
+/* The rig carries the ladder: script.js moves it along the rail (translate),
+   swings it from the hook at its top (rotate, transform-origin = the hook), and
+   sets --lit / --warm (a touch brighter and warmer near the lamp). The soft
+   shadow on the shelves behind sits on the rig, so the ladder's clip-path
+   doesn't cut it off. */
+.ladder-rig {
+  position: absolute;
+  pointer-events: none;
+  filter:
+    brightness(var(--lit, 1))
+    sepia(var(--warm, 0))
+    drop-shadow(0.35cqh 0.55cqh 0.6cqh color-mix(in srgb, var(--plum) 55%, transparent));
+}
+
+/* touch-action: none = on a phone, dragging the ladder rolls it instead of
+   panning the room */
 .layer--ladder {
   pointer-events: auto;
   touch-action: none;
@@ -617,45 +630,28 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .ladder-hint[hidden] { display: none; }
 .ladder-hint.is-gone { opacity: 0; }
 
-/* The book on the top shelf: a copy of its spine from the room picture,
-   flat (invisible) until the ladder reaches it, then tilted out of the row.
-   The dark box-shadow behind it is the gap it leaves on the shelf. */
-.shelf-book {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  background: color-mix(in srgb, var(--plum) 70%, black);   /* the dark gap on the shelf */
-  visibility: hidden;
-  cursor: pointer;
-  transition: visibility 0s 0.5s;
+/* The secret on the top shelf: a day-2 bookmark whose ribbon slides DOWN out of
+   the book (once the ladder reaches it), then stays out and sways gently */
+.bookmark--hanging[hidden] { display: none; }
+.bookmark--hanging .bookmark__slot {
+  bottom: auto;
+  top: 100%;
+  height: 18px;
 }
-.shelf-book__spine {
-  position: absolute;
-  inset: 0;
-  background-image: url("assets/room-empty.webp");
-  transform-origin: 0 100%;       /* it tips out from its bottom-left corner */
-  transition: rotate 0.5s var(--ease), box-shadow 0.5s var(--ease), filter 0.5s var(--ease);
+.bookmark--hanging .bookmark__ribbon {
+  height: 18px;
+  transform: translateY(-100%);   /* still inside the book */
+  transform-origin: 50% 0;        /* it sways from where it leaves the book */
+  transition: transform 0.9s var(--ease);
 }
-.shelf-book.is-out { visibility: visible; transition: none; }
-.shelf-book.is-out .shelf-book__spine {
-  rotate: -9deg;
-  filter: brightness(1.25);
-  box-shadow: 3px 2px 6px var(--paper-shadow);
+.bookmark--hanging.is-down .bookmark__ribbon {
+  transform: none;
+  animation: ribbon-sway 5s ease-in-out 1s infinite;
 }
-.shelf-book.is-out:hover .shelf-book__spine { filter: brightness(1.45); }
-/* A bigger invisible target for fingers (44px), centred on the spine */
-.shelf-book::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
-  translate: -50% -50%;
-}
-.shelf-book:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 4px; }
+.bookmark--hanging:hover .bookmark__ribbon,
+.bookmark--hanging:focus-visible .bookmark__ribbon { color: color-mix(in srgb, var(--binding) 80%, var(--cream)); }
 
-/* The slip that falls out of it: the note's paper, small, dropping in */
+/* The slip that falls out of the book: the note's paper, small, dropping in */
 .note.slip {
   left: auto;
   right: auto;

@@ -42,8 +42,8 @@ const SCONCES = {
 const LAYERS = {
   // The ladder comes first, so it sits BEHIND the reading corner (the side table stays in front).
   // clip = the ladder's outline (from its alpha), so only the ladder itself can be grabbed.
-  ladder:      { x: 84.627, y: 16.412, w: 10.947, h: 77.399, alt: 'A wooden library ladder leaning on the shelves.',
-                 clip: '0% 72.4%, 7.4% 62.2%, 42.9% 16.9%, 55% 5.2%, 82.6% 0.4%, 92.9% 0.2%, 99.3% 1.4%, 35.5% 97.4%, 30.5% 99.4%, 0% 95.2%' },
+  ladder:      { x: 84.627, y: 16.412, w: 10.947, h: 77.399, v: 3, alt: 'A wooden library ladder leaning on the shelves.',
+                 clip: '0% 76.7%, 1.4% 74.2%, 11.3% 60.7%, 45.7% 16.9%, 55% 5.2%, 85.8% 0.4%, 97.9% 0.7%, 35.5% 97.4%, 30.5% 99.4%, 0% 95.2%' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
@@ -205,7 +205,7 @@ function buildLayers(currentDay) {
 
     const img = document.createElement('img');
     img.className = 'layer';
-    img.src = `assets/objects/${name}.webp`;
+    img.src = `assets/objects/${name}.webp${layer.v ? `?v=${layer.v}` : ''}`;   // v = bumped when a picture is replaced
     img.alt = layer.alt;
     img.decoding = 'async';
     img.id = `layer-${name}`;
@@ -1388,25 +1388,42 @@ function setupBookmarks(currentDay) {
 
 
 /* ---------- 10e. The rolling ladder (from day 3) ----------
-   Drag the ladder sideways along its brass rail (mouse, touch or arrow keys).
-   It's heavy: it follows the pointer a little late, glides on when you let go,
-   overshoots a touch and settles. It stays where you leave it.
-   Rolled all the way left, it reaches a book on the top shelf that tilts out:
-   click it and a paper slip drops out. */
+   Drag the ladder along its brass rail (mouse, touch or arrow keys). It hangs
+   from a hook at its top, so it moves along the rail's angle and swings from
+   that hook: while it rolls the bottom lags behind a little, and when you let
+   go it swings back and settles. It's a little brighter and warmer near the
+   reading lamp. It stays where you leave it.
+   Rolled all the way left, a bookmark ribbon slides out of the book next to
+   its top: click it and a paper slip drops out. */
 
 const LADDER = {
-  min: -9, max: 1.5,          // how far it rolls, in % of the scene width from home
-  slope: -0.35,               // the rail's angle in degrees: rolling left = slightly up
+  min: -7, max: 1,            // how far it rolls, in % of the scene width from home
+  rail: -0.377,               // the brass rail's slope (scene px down per px right): it rises to the right
+  hook: '90.8% 2%',           // the hook at the top of the ladder (in % of the ladder picture)
+  maxTilt: 1.5,               // degrees, while rolling
 };
-// The book that tilts out (one spine on the top shelf, % of the scene)
-const TOP_BOOK = { x: 90.22, y: 14.64, w: 0.76, h: 6.7 };
+// The book next to the ladder's top (when it's rolled all the way left): its spine, % of the scene
+const TOP_BOOK = { x: 89.3, y: 16.2, h: 6.6 };
 const ROLLED_KEY = 'librairie-de-noel:ladder-rolled';
+// The same ribbon as the hidden bookmarks, but hanging down, with its forked end at the bottom
+const HANGING_RIBBON_SVG = '<svg class="bookmark__ribbon" viewBox="0 0 8 18" aria-hidden="true"><path d="M1 0 H7 V18 L4 14.8 L1 18 Z" fill="currentColor"/></svg>';
 
 function setupLadder(currentDay) {
   if (currentDay < 3) return;
   const ladder = document.getElementById('layer-ladder');
   const box = LAYERS.ladder;
-  const inner = document.querySelector('.scene__inner');
+
+  // The rig: a box exactly where the ladder is, that moves, swings and casts the shadow.
+  // The ladder picture inside keeps its clip-path (so only the ladder can be grabbed),
+  // and the shadow on the rig isn't cut off by that clip.
+  const rig = document.createElement('div');
+  rig.className = 'ladder-rig';
+  placeInScene(rig, box);
+  rig.style.transformOrigin = LADDER.hook;
+  ladder.before(rig);
+  rig.append(ladder);
+  ladder.style.inset = '0';
+  ladder.style.width = ladder.style.height = '100%';
 
   ladder.classList.add('layer--ladder');
   ladder.tabIndex = 0;
@@ -1415,32 +1432,44 @@ function setupLadder(currentDay) {
   ladder.setAttribute('aria-valuemin', '0');
   ladder.setAttribute('aria-valuemax', '100');
 
-  // The rail's slope, turned into "how many % of the ladder's height per % of the scene's width"
-  // (a negative slope = the rail rises to the left, so rolling left lifts the ladder a little)
-  const tan = -Math.tan(LADDER.slope * Math.PI / 180);
-  const yPerX = tan * SCENE.width / SCENE.height * 100 / box.h;
+  // Following the rail: for every % of the scene width, this many % of the ladder's height
+  // (rolling left = down the rail, so x < 0 gives a positive, downward y)
+  const yPerX = LADDER.rail * SCENE.width / (box.h / 100 * SCENE.height);
 
-  let x = 0, v = 0, target = 0;      // position, speed (per frame), where it's heading
+  let x = 0, v = 0, target = 0;      // position (% of scene width), speed (per frame), where it's heading
+  let angle = 0, spin = 0;           // the swing (degrees) and its speed
   let dragging = false, frame = 0, startX = 0, startTarget = 0, sceneWidth = 1, moved = 0;
 
   function apply() {
-    // translate in % of the ladder's own size, so it stays glued to the picture at any screen size
-    ladder.style.translate = `${x / box.w * 100}% ${x * yPerX}%`;
+    // translate in % of the rig's own size, so it stays glued to the picture at any screen size
+    rig.style.translate = `${x / box.w * 100}% ${x * yPerX}%`;
+    rig.style.rotate = `${angle}deg`;
+    // nearer the lamp (left) a touch brighter and warmer, further away a touch darker
+    rig.style.setProperty('--lit', (1 - x * 0.012).toFixed(3));
+    rig.style.setProperty('--warm', Math.max(0, -x * 0.015).toFixed(3));
     ladder.setAttribute('aria-valuenow', String(Math.round((x - LADDER.min) / (LADDER.max - LADDER.min) * 100)));
-    book.classList.toggle('is-out', x < LADDER.min + 1.2);
+    if (x < LADDER.min + 0.5) revealRibbon();
   }
 
-  // Spring physics, one step per frame: stiffer and more damped while held (follows),
-  // softer once let go (glides on, overshoots a little, settles)
+  // Springs, one step per frame.
+  // Rolling: stiffer while held (follows the hand), softer once let go (glides, settles).
+  // Swinging: while rolling, the bottom lags behind (tilt against the movement);
+  // let go, it swings back through 0 two or three times, smaller each time (~0.9s).
   function tick() {
     const k = dragging ? 0.14 : 0.045;
     const damping = dragging ? 0.7 : 0.78;
     v = (v + (target - x) * k) * damping;
     x += v;
+    const tilt = dragging ? clamp(v * 5, -LADDER.maxTilt, LADDER.maxTilt) : 0;
+    spin = (spin + (tilt - angle) * (dragging ? 0.2 : 0.11)) * (dragging ? 0.6 : 0.86);
+    angle = clamp(angle + spin, -LADDER.maxTilt, LADDER.maxTilt);
     apply();
     rolling.speed(Math.abs(v));
-    if (!dragging && Math.abs(v) < 0.0008 && Math.abs(target - x) < 0.002) {
+    const still = Math.abs(v) < 0.0008 && Math.abs(target - x) < 0.002;
+    const level = Math.abs(spin) < 0.002 && Math.abs(angle) < 0.01;
+    if (!dragging && still && level) {
       x = target;
+      angle = spin = 0;
       apply();
       rolling.speed(0);
       frame = 0;
@@ -1449,7 +1478,7 @@ function setupLadder(currentDay) {
     frame = requestAnimationFrame(tick);
   }
   function run() {
-    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no glide: it simply moves
+    if (reduceMotion) { x = target; v = 0; apply(); return; }   // no glide, no swing: it simply moves
     if (!frame) frame = requestAnimationFrame(tick);
   }
 
@@ -1506,55 +1535,61 @@ function setupLadder(currentDay) {
   let rolledBefore = false;
   try { rolledBefore = localStorage.getItem(ROLLED_KEY) === '1'; } catch { /* show it */ }
   hint.hidden = rolledBefore;
+  document.querySelector('.scene__inner').append(hint);
   function firstRoll() {
     if (hint.hidden || hint.classList.contains('is-gone')) return;
     hint.classList.add('is-gone');
     try { localStorage.setItem(ROLLED_KEY, '1'); } catch { /* fine */ }
   }
 
-  // The book on the top shelf: a copy of that bit of the room picture (no new image),
-  // tilted out from its bottom corner, with the dark gap it leaves behind
-  const book = document.createElement('button');
-  book.type = 'button';
-  book.className = 'shelf-book';
-  book.setAttribute('aria-label', 'Take the book that sticks out on the top shelf');
-  placeInScene(book, TOP_BOOK);
-  const picture = document.createElement('span');
-  picture.className = 'shelf-book__spine';
-  picture.style.backgroundSize = `${100 / TOP_BOOK.w * 100}% ${100 / TOP_BOOK.h * 100}%`;
-  picture.style.backgroundPosition = `${TOP_BOOK.x / (100 - TOP_BOOK.w) * 100}% ${TOP_BOOK.y / (100 - TOP_BOOK.h) * 100}%`;
-  book.append(picture);
-  inner.append(hint, book);
+  // The secret: the same kind of bookmark as on day 2, in the book next to the ladder's top,
+  // but its ribbon slides DOWN out of the book. Once it's out, it stays out.
+  const ribbon = document.createElement('button');
+  ribbon.type = 'button';
+  ribbon.className = 'bookmark bookmark--hanging';
+  ribbon.setAttribute('aria-label', 'Pull the bookmark ribbon on the top shelf');
+  ribbon.setAttribute('aria-expanded', 'false');
+  ribbon.style.left = TOP_BOOK.x + '%';
+  ribbon.style.top = TOP_BOOK.y + '%';
+  ribbon.style.height = TOP_BOOK.h + '%';
+  ribbon.innerHTML = `<span class="bookmark__slot">${HANGING_RIBBON_SVG}</span>`;
+  ribbon.hidden = true;
+  document.getElementById('bookmarks').append(ribbon);
+  function revealRibbon() {
+    if (!ribbon.hidden) return;
+    ribbon.hidden = false;
+    // next frame, so the slide-down transition starts from inside the book
+    requestAnimationFrame(() => requestAnimationFrame(() => ribbon.classList.add('is-down')));
+  }
 
   const slip = document.getElementById('slip');
-  book.addEventListener('click', () => (slip.hidden ? showSlip() : hideSlip()));
+  ribbon.addEventListener('click', () => (slip.hidden ? showSlip() : hideSlip()));
   function showSlip() {
     slip.hidden = false;
-    book.setAttribute('aria-expanded', 'true');
+    ribbon.setAttribute('aria-expanded', 'true');
     placeSlip();
     slip.focus({ preventScroll: true });
   }
   function hideSlip(returnFocus = true) {
     if (slip.hidden) return;
     slip.hidden = true;
-    book.setAttribute('aria-expanded', 'false');
-    if (returnFocus && book.classList.contains('is-out')) book.focus({ preventScroll: true });
+    ribbon.setAttribute('aria-expanded', 'false');
+    if (returnFocus) ribbon.focus({ preventScroll: true });
   }
-  // Under the book, as if it just fell out. Phones: centred, under the title.
+  // Under the ribbon, as if it just fell out of the book. Phones: centred, under the title.
   function placeSlip() {
-    const r = book.getBoundingClientRect();
+    const r = ribbon.getBoundingClientRect();
     const w = slip.offsetWidth, h = slip.offsetHeight;
     const vw = window.innerWidth, vh = window.innerHeight;
     const left = vw < 640 ? (vw - w) / 2 : r.left + r.width / 2 - w / 2;
-    const top = vw < 640 ? 96 : r.bottom + 12;
+    const top = vw < 640 ? 96 : r.bottom + 36;
     slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
     slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
   }
-  book.setAttribute('aria-expanded', 'false');
   document.getElementById('slipClose').addEventListener('click', () => hideSlip());
   slip.addEventListener('keydown', e => { if (e.key === 'Escape') hideSlip(); });
   document.addEventListener('pointerdown', e => {
-    if (!slip.hidden && !slip.contains(e.target) && !book.contains(e.target)) hideSlip(false);
+    if (!slip.hidden && !slip.contains(e.target) && !ribbon.contains(e.target)) hideSlip(false);
   });
   window.addEventListener('resize', () => { if (!slip.hidden) placeSlip(); });
 
