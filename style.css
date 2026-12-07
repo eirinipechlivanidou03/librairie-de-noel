@@ -582,8 +582,10 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* ---------- Fairy lights (from day 3) ---------- */
 
-/* ON: a very slow, uneven twinkle (opacity 0.88–1), different on each side.
-   OFF: filter: opacity(0), so the fade-out (400ms) never fights the twinkle. */
+/* The unlit bulbs (-off pictures) sit underneath and never change.
+   ON: the lit pictures twinkle very slowly and unevenly (opacity 0.88–1), different on each side.
+   OFF: the lit pictures fade with filter: opacity(0), so the 400ms fade never fights
+   the twinkle (which animates opacity); the twinkle pauses while they're off. */
 #layer-lights-left,
 #layer-lights-right {
   transition: filter 0.4s var(--ease);
@@ -598,8 +600,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   80% { opacity: 0.95; }
 }
 .lights-off #layer-lights-left,
-.lights-off #layer-lights-right { filter: opacity(0); }
-/* The pointer only over a string or the ladder (script.js checks the pixels) */
+.lights-off #layer-lights-right { filter: opacity(0); animation-play-state: paused; }
+/* The pointer only over a bulb (script.js checks the pixels) */
 .scene__inner.is-over-lights { cursor: pointer; }
 
 /* The hidden switch: shows up as a small paper label when reached with the keyboard */

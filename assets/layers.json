@@ -46,13 +46,6 @@
       "w": 70.652,
       "h": 41.864
     },
-    "ladder-static": {
-      "file": "assets/objects/ladder-static.webp",
-      "x": 85.054,
-      "y": 16.829,
-      "w": 11.258,
-      "h": 79.138
-    },
     "table": {
       "file": "assets/objects/table.webp",
       "x": 75.621,
@@ -136,6 +129,20 @@
       "y": 60.918,
       "w": 7.143,
       "h": 12.239
+    },
+    "lights-left-off": {
+      "file": "assets/objects/lights-left-off.webp",
+      "x": 0.0,
+      "y": 4.172,
+      "w": 31.056,
+      "h": 30.598
+    },
+    "lights-right-off": {
+      "file": "assets/objects/lights-right-off.webp",
+      "x": 72.205,
+      "y": 15.299,
+      "w": 27.795,
+      "h": 19.471
     }
   }
 }

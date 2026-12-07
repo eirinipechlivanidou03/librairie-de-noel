@@ -40,12 +40,12 @@ const SCONCES = {
 };
 
 const LAYERS = {
-  // From the back to the front: the fairy lights, then the ladder in front of the right string,
-  // then the reading corner (its side table stands in front of the ladder).
+  // From the back to the front: the fairy lights (unlit bulbs under the lit ones), then the reading corner.
   // v = a version number, bumped when the picture is replaced (so browsers fetch the new one)
-  'lights-left':   { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 7, alt: 'Fairy lights along the top shelves on the left.' },
-  'lights-right':  { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 7, alt: 'Fairy lights along the top shelves on the right.' },
-  'ladder-static': { x: 85.054, y: 16.829, w: 11.258, h: 79.138, v: 7, alt: 'A wooden library ladder leaning on the shelves.' },
+  'lights-left-off':  { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 8, alt: '' },
+  'lights-right-off': { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 8, alt: '' },
+  'lights-left':      { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 8, alt: 'Fairy lights along the top shelves on the left.' },
+  'lights-right':     { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 8, alt: 'Fairy lights along the top shelves on the right.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
@@ -76,9 +76,9 @@ const DAYS = [
   { day: 2,  layer: 'corner',
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: 'ladder-static', also: ['lights-left', 'lights-right', 'armchair'],   // also: layers that arrive quietly with it
+  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right', 'armchair'],   // also: layers that arrive quietly
     title: 'Fairy lights',
-    text: 'Someone climbed the ladder to hang fairy lights along the top shelves. Touch the lights, or the ladder, to switch them off and on. And touch the armchair: the old velvet swatches are still tucked in its cushion.' },
+    text: 'Fairy lights along the top shelves tonight. Touch a bulb to switch them off and on. And touch the armchair: the old velvet swatches are still tucked in its cushion.' },
   { day: 4,  layer: null, interaction: 'candle',
     title: 'Light the candle',
     text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
@@ -100,7 +100,7 @@ const DAYS = [
     text: 'Nothing new tonight. Just the snow, the lamps and the fairy lights, and a good book by the window.' },
   { day: 10, layer: 'tree',
     title: 'The tree',
-    text: 'A real fir, taller than the ladder, with parcels in brown paper waiting underneath.' },
+    text: 'A real fir, nearly up to the top shelves, with parcels in brown paper waiting underneath.' },
   { day: 11, layer: 'garland',
     title: 'The garland',
     text: 'Pine, cones and small lights, all along the arch of the window.' },
@@ -200,7 +200,7 @@ function buildLayers(currentDay) {
     .filter(Boolean);
   const todaysLayer = DAYS[currentDay - 1].layer;
 
-  // Walk LAYERS in stacking order, so the corner always sits in front of the ladder, etc.
+  // Walk LAYERS in stacking order, so the corner always sits in front of the fairy lights, etc.
   Object.entries(LAYERS).forEach(([name, layer]) => {
     if (!visible.includes(name)) return;
 
@@ -438,7 +438,7 @@ function setupSconces(lights) {
 
 // Every sound is made by the browser itself (Web Audio, no sound files) and goes
 // through one master volume, so the speaker toggle (top right) silences them all:
-// the sconces, the ladder, and later the record player and Santa's call.
+// the sconces, and later the record player and Santa's call.
 // Browsers only allow sound after the visitor has clicked or touched something,
 // and that's the only time we ever start one.
 const SOUND_KEY = 'librairie-de-noel:sound';
@@ -1282,7 +1282,7 @@ function makeWisps(className, count) {
    the ribbon slides up out of the book. Click (or tap): a small paper note
    with a Christmas classic. Spines measured on room-empty.webp, in % of the
    scene: x = the spine's centre, y = its top, h = its height. Chosen away from
-   the window and from the objects that arrive later (tree, ladder, record player). */
+   the window and from the objects that arrive later (tree, record player). */
 
 const BOOKMARKS = [
   { x: 11.5, y: 46.4, h: 8.6,                     // left bookcase, lower shelf
@@ -1376,28 +1376,41 @@ function setupBookmarks(currentDay) {
 
 
 /* ---------- 10e. Fairy lights (from day 3) ----------
-   Two strings of fairy lights along the top shelves, and the ladder someone used
-   to hang them. Click (or tap) a string or the ladder to switch the lights off and
-   on. These pictures are big and mostly transparent, so they never take clicks
-   themselves (that would block the bookmarks, the armchair, the window...).
-   Instead we read their alpha once, and check whether a click landed on a
-   visible pixel. Keyboard and screen readers get a real (hidden) button. */
+   Two strings of fairy lights along the top shelves. Each string is two pictures in
+   the same place: the unlit bulbs (always there) and the lit ones on top, which
+   fade out when switched off. Click (or tap) a bulb to switch them. The pictures
+   are big and mostly transparent, so they never take clicks themselves (that would
+   block the bookmarks and the armchair). Instead we read the unlit bulbs' alpha
+   once, and check whether the pointer is within ~10px of a bulb.
+   Keyboard and screen readers get a real (hidden) button. */
 
-// Reads a picture's alpha into a small canvas; returns "how opaque is this point?" (0–1)
-function alphaReader(img, scale = 0.5) {
-  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+const BULB_RADIUS = 10;    // CSS px around the pointer
+const BULB_ALPHA = 0.3;    // how opaque a pixel must be to count as a bulb
+
+// Reads a picture's alpha at its natural size; returns "is a bulb within BULB_RADIUS of this point?"
+function bulbReader(img) {
+  const w = img.naturalWidth, h = img.naturalHeight;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const o = canvas.getContext('2d', { willReadFrequently: true });
-  o.drawImage(img, 0, 0, w, h);
+  o.drawImage(img, 0, 0);
   const data = o.getImageData(0, 0, w, h).data;
+  const solid = new Uint8Array(w * h);
+  for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4 + 3] > BULB_ALPHA * 255;
+
   return (clientX, clientY) => {
     const r = img.getBoundingClientRect();
-    const x = Math.floor((clientX - r.left) / r.width * w);
-    const y = Math.floor((clientY - r.top) / r.height * h);
-    if (x < 0 || y < 0 || x >= w || y >= h) return 0;
-    return data[(y * w + x) * 4 + 3] / 255;
+    const scale = w / r.width;                          // picture pixels per CSS pixel
+    const cx = (clientX - r.left) * scale, cy = (clientY - r.top) * scale;
+    const rad = BULB_RADIUS * scale;
+    if (cx < -rad || cy < -rad || cx > w + rad || cy > h + rad) return false;
+    for (let y = Math.max(0, Math.floor(cy - rad)); y <= Math.min(h - 1, cy + rad); y++) {
+      for (let x = Math.max(0, Math.floor(cx - rad)); x <= Math.min(w - 1, cx + rad); x++) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= rad * rad && solid[y * w + x]) return true;
+      }
+    }
+    return false;
   };
 }
 
@@ -1405,7 +1418,7 @@ function setupFairyLights(currentDay) {
   if (currentDay < 3) return;
   const scene = document.getElementById('scene');
   const inner = scene.querySelector('.scene__inner');
-  const pics = ['lights-left', 'lights-right', 'ladder-static', 'corner'].map(n => document.getElementById(`layer-${n}`));
+  const unlit = ['lights-left-off', 'lights-right-off'].map(n => document.getElementById(`layer-${n}`));
   let on = true;
 
   const button = document.createElement('button');
@@ -1424,10 +1437,9 @@ function setupFairyLights(currentDay) {
   }
 
   let hit = () => false;
-  Promise.all(pics.map(img => img.decode())).then(() => {
-    const [left, right, ladder, corner] = pics.map(img => alphaReader(img));
-    hit = (x, y) => left(x, y) > 0.1 || right(x, y) > 0.1
-      || (ladder(x, y) > 0.1 && corner(x, y) <= 0.1);      // the side table stands in front of the ladder
+  Promise.all(unlit.map(img => img.decode())).then(() => {
+    const readers = unlit.map(bulbReader);
+    hit = (x, y) => readers.some(onBulb => onBulb(x, y));
   }).catch(() => { /* no clicks on the pictures: the button still works */ });
 
   // Only clicks that didn't land on something of their own
@@ -1571,7 +1583,7 @@ setupSnow(currentDay === 1);       // on Day 1 the snow itself is the new thing
 setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
-setupFairyLights(currentDay);      // the fairy lights + the ladder switch them (day 3+)
+setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (day 3+)
 setupArmchair(currentDay);         // the armchair's velvets (day 3+)
 setupSoundToggle();
 buildCalendar(currentDay);
