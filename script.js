@@ -52,9 +52,6 @@ const LAYERS = {
                   glow: { x: 81.4, y: 62, size: 11 } },
   // The side table again, cut out whole (all its legs and the book shelf underneath), over the corner
   'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 9, alt: '' },
-  // The armchair again, cut from corner.webp itself and laid exactly over it, so it can be recovered
-  // (the 4 velvets use this same box and version)
-  armchair:    { x: 57.570, y: 57.719, w: 19.604, h: 31.154, v: 9, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
@@ -79,9 +76,9 @@ const DAYS = [
   { day: 2,  layer: 'corner', with: ['side-table'],   // with: layers that arrive together with it
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right', 'armchair'],   // also: layers that arrive quietly
+  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right'],   // also: layers that arrive quietly
     title: 'Fairy lights',
-    text: 'Fairy lights along the top shelves tonight. Touch a bulb to switch them off and on. And touch the armchair: the old velvet swatches are still tucked in its cushion.' },
+    text: 'Fairy lights along the top shelves tonight. Touch a bulb to switch them off, and again to switch them back on.' },
   { day: 4,  layer: null, interaction: 'candle',
     title: 'Light the candle',
     text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
@@ -1384,7 +1381,7 @@ function setupBookmarks(currentDay) {
    the same place: the unlit bulbs (always there) and the lit ones on top, which
    fade out when switched off. Click (or tap) a bulb to switch them. The pictures
    are big and mostly transparent, so they never take clicks themselves (that would
-   block the bookmarks and the armchair). Instead we read the unlit bulbs' alpha
+   block the bookmarks and the window). Instead we read the unlit bulbs' alpha
    once, and check whether the pointer is within ~10px of a bulb.
    Keyboard and screen readers get a real (hidden) button. */
 
@@ -1447,7 +1444,7 @@ function setupFairyLights(currentDay) {
   }).catch(() => { /* no clicks on the pictures: the button still works */ });
 
   // Only clicks that didn't land on something of their own
-  const free = target => !target.closest('button, a, .fog, .note, .layer--armchair');
+  const free = target => !target.closest('button, a, .fog, .note');
   inner.addEventListener('click', e => {
     if (free(e.target) && hit(e.clientX, e.clientY)) toggle();
   });
@@ -1456,120 +1453,6 @@ function setupFairyLights(currentDay) {
   });
 }
 
-
-/* ---------- 10f. The armchair's velvets (from day 3) ----------
-   Click (or tap) the armchair: a little card of fabric swatches. Each velvet is
-   its own painted picture of the chair (same size and place as armchair.webp),
-   laid over it and crossfaded in. Emerald = the original, no overlay. No CSS
-   filters: they turned the lamp-lit side orange. Not saved: a refresh brings
-   back the green. */
-
-const VELVETS = [
-  { name: 'emerald',       file: null },               // the original
-  { name: 'bordeaux',      file: 'armchair-bordeaux' },
-  { name: 'midnight blue', file: 'armchair-midnight' },
-  { name: 'mustard',       file: 'armchair-mustard' },
-  { name: 'plum',          file: 'armchair-plum' },
-];
-
-function setupArmchair(currentDay) {
-  if (currentDay < 3) return;
-  const chair = document.getElementById('layer-armchair');
-  const card = document.getElementById('fabric');
-  const list = document.getElementById('swatches');
-  const nameText = document.getElementById('fabricName');
-
-  chair.classList.add('layer--armchair');
-  chair.tabIndex = 0;
-  chair.setAttribute('role', 'button');
-  chair.setAttribute('aria-label', 'Choose a velvet for the armchair');
-  chair.setAttribute('aria-expanded', 'false');
-
-  // The velvet pictures, made the first time the card opens (so they don't load before they're wanted)
-  const overlays = {};
-  let shown = null, stack = 1;
-  function makeOverlays() {
-    if (Object.keys(overlays).length) return;
-    let after = chair;
-    VELVETS.filter(v => v.file).forEach(velvet => {
-      const img = document.createElement('img');
-      img.className = 'layer armchair-velvet';
-      img.src = `assets/objects/${velvet.file}.webp?v=${LAYERS.armchair.v}`;
-      img.alt = '';
-      img.decoding = 'async';
-      placeInScene(img, LAYERS.armchair);
-      after.after(img);
-      after = img;
-      overlays[velvet.name] = img;
-    });
-  }
-  // Crossfade: the new velvet fades in ON TOP of the old one, and only then does the
-  // old one go (so the green never shows through halfway)
-  function wear(velvet) {
-    const next = overlays[velvet.name] || null;
-    if (next === shown) return;
-    if (next) {
-      next.style.zIndex = String(++stack);
-      next.classList.remove('is-leaving');
-      next.classList.add('is-shown');
-    }
-    if (shown) {
-      const old = shown;
-      old.classList.toggle('is-leaving', Boolean(next));   // behind the new one: wait, then go
-      old.classList.remove('is-shown');
-    }
-    shown = next;
-  }
-
-  VELVETS.forEach((velvet, i) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `swatch swatch--${velvet.name.split(' ')[0]}`;
-    button.setAttribute('aria-label', `${velvet.name} velvet`);
-    button.setAttribute('aria-pressed', String(i === 0));
-    button.addEventListener('click', () => {
-      wear(velvet);
-      nameText.textContent = `${velvet.name} velvet`;
-      list.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    });
-    list.append(button);
-  });
-
-  const open = () => {
-    makeOverlays();
-    card.hidden = false;
-    chair.setAttribute('aria-expanded', 'true');
-    place();
-    card.focus({ preventScroll: true });
-  };
-  const close = (returnFocus = true) => {
-    if (card.hidden) return;
-    card.hidden = true;
-    chair.setAttribute('aria-expanded', 'false');
-    if (returnFocus) chair.focus({ preventScroll: true });
-  };
-  chair.addEventListener('click', () => (card.hidden ? open() : close(false)));
-  chair.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.hidden ? open() : close(); }
-  });
-  document.getElementById('fabricClose').addEventListener('click', () => close());
-  card.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  document.addEventListener('pointerdown', e => {
-    if (!card.hidden && !card.contains(e.target) && e.target !== chair) close(false);
-  });
-
-  // Desktop: left of the armchair, level with its back. Phones: centred, under the title.
-  function place() {
-    const r = chair.getBoundingClientRect();
-    const w = card.offsetWidth, h = card.offsetHeight;
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const left = vw < 640 ? (vw - w) / 2 : r.left - 24 - w;
-    const top = vw < 640 ? 96 : r.top;
-    card.style.left = `${clamp(left, 16, vw - w - 16)}px`;
-    card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
-  }
-  window.addEventListener('resize', () => { if (!card.hidden) place(); });
-}
 
 /* ---------- 11. Start ---------- */
 
@@ -1588,7 +1471,6 @@ setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
 setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (day 3+)
-setupArmchair(currentDay);         // the armchair's velvets (day 3+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);
