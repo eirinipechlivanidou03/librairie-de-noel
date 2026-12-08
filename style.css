@@ -36,6 +36,16 @@
   --paper-ear: color-mix(in srgb, var(--paper) 78%, var(--ink));     /* the folded corner of the tab */
   --ink-30: rgb(43 34 48 / 0.3);
   --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
+  /* The paper plane on the windowsill (day 4): the same paper, in the dim room light */
+  --plane-wing: color-mix(in srgb, var(--paper) 80%, var(--plum));
+  --plane-fold: color-mix(in srgb, var(--paper) 60%, var(--plum));
+  --plane-shade: color-mix(in srgb, var(--paper) 48%, var(--plum));
+  /* The armchair's velvet swatches (day 4): the colours as they look in this lamplight */
+  --velvet-emerald: #3a5238;
+  --velvet-bordeaux: #6a2231;
+  --velvet-midnight: #222c4d;
+  --velvet-mustard: #b98d2f;
+  --velvet-plum: #53284b;
   --font-sign: "Gloock", "Iowan Old Style", Georgia, serif;
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-hand: "Homemade Apple", "Bradley Hand", cursive;
@@ -203,6 +213,42 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   animation: fade-in 2s var(--ease) 0.6s backwards;
 }
 .fog[hidden] { display: none; }
+
+/* The sky over the rooftops (day 4+): where the paper planes fly off and wishes
+   become stars. Same box and mask as the snow, under the steam on the glass. */
+.sky {
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask-image: url("assets/window-mask.png");
+  mask-image: url("assets/window-mask.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.sky[hidden] { display: none; }
+
+/* A wish, far away: a tiny warm star (4px) that twinkles slowly */
+.wish-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow:
+    0 0 3px 1px var(--lamp-core),
+    0 0 9px 3px var(--lamp-mid);
+  animation:
+    star-in 0.8s var(--ease) both,
+    star-twinkle var(--twinkle, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+@keyframes star-in { from { scale: 0; } }
+@keyframes star-twinkle {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.55; }
+  60% { opacity: 0.8; }
+}
 
 /* The hint, handwritten on the glass. Gone after the first stroke. */
 .window-hint {
@@ -431,6 +477,20 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .table-spot:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 2px; }
 
+/* The candle's button (day 4+): a circle about 28px around the wick */
+.candle-spot {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.candle-spot:focus-visible { outline: 1.5px solid var(--cream); outline-offset: -6px; }
+
 /* The candle (always on from day 2): a small glow that flickers on an irregular
    rhythm. Uneven keyframes over an odd 3.7s, so it never feels like a loop. */
 .light--candle .glow { animation: candle-flicker 3.7s linear infinite; }
@@ -447,28 +507,10 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   100% { opacity: 0.85; transform: scale(1); }
 }
 
-/* Blowing the candle out: the painted flame is darkened right where it sits
-   (a soft-edged patch that dims what's behind it), and a thread of smoke rises */
-.candle-out {
-  position: absolute;
-  width: 1.1%;
-  height: 3%;
-  translate: -50% -50%;
-  -webkit-backdrop-filter: brightness(0.3) saturate(0.4);
-  backdrop-filter: brightness(0.3) saturate(0.4);
-  -webkit-mask-image: radial-gradient(closest-side, var(--plum) 55%, transparent);
-  mask-image: radial-gradient(closest-side, var(--plum) 55%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s var(--ease);
-}
-.candle-out.is-out { opacity: 1; }
-
 /* Steam: three soft wisps over the cup. They drift up slowly all the time;
    with a hand over the cup (hover, focus or a tap) they rise higher and faster.
    With reduced motion they stay still, as a faint haze. */
-.steam,
-.smoke {
+.steam {
   position: absolute;
   width: 2.2%;
   height: 7%;
@@ -498,10 +540,42 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   100% { opacity: 0;   transform: translateY(var(--steam-rise, -70%)) scaleX(1.6); }
 }
 
-/* The candle's smoke: one wisp, once, when it's blown out */
-.smoke { height: 5%; }
-.smoke .steam__wisp { opacity: 0; animation: none; }
-.smoke.is-puffing .steam__wisp { animation: rise 2.2s ease-out 1 both; }
+/* Hovering the lit candle: its glow grows a little (and keeps its own flicker) */
+.light--candle { transition-duration: 0.25s; }
+.light--candle.is-hover { scale: 1.22; }
+.light--candle.is-hover .glow { animation: candle-flicker 3.7s linear infinite; }
+
+/* Blown out (day 4+): the picture of the blown-out candle fades in over the lit one
+   (the glow fades out at the same time), and a thread of smoke rises (a canvas) */
+#layer-candle-off {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.is-candle-out #layer-candle-off { opacity: 1; }
+.candle-smoke {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+/* "Close your eyes & make a Christmas wish…": handwritten, under the candle, for ~6s */
+.wish-line {
+  position: absolute;
+  width: max-content;
+  max-width: 15em;
+  translate: -50% 0;
+  font-family: var(--font-hand);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--cream);
+  text-shadow: 0 1px 2px var(--plum), 0 0 12px var(--plum);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s var(--ease);
+}
+.wish-line.is-shown { opacity: 1; }
 
 /* ---------- Hidden bookmarks in four books (from day 2) ---------- */
 
@@ -598,7 +672,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .scene__inner.is-over-lights { cursor: pointer; }
 
 /* The hidden switch: shows up as a small paper label when reached with the keyboard */
-.lights-switch:focus-visible {
+.lights-switch:focus-visible,
+.chair-switch:focus-visible {
   left: 86%;
   top: 30%;
   width: auto;
@@ -615,6 +690,173 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   outline: 1.5px solid var(--cream);
   outline-offset: 2px;
 }
+
+.chair-switch:focus-visible { left: 67%; top: 62%; }
+
+/* ---------- A wish for Paris: the paper plane (from day 4) ---------- */
+
+/* The plane on the windowsill: a real button (at least 44px tall for fingers) */
+.wish-plane {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: opacity 0.6s var(--ease);
+}
+.wish-plane svg {
+  display: block;
+  width: 100%;
+  transition: translate 0.25s var(--ease);
+}
+.wish-plane:hover svg { translate: 0 -2px; }
+.wish-plane:focus-visible { outline: 1.5px solid var(--cream); outline-offset: 2px; }
+/* While its copy is flying, the one on the sill is gone; then a new one is folded */
+.wish-plane.is-away { opacity: 0; transition-duration: 0.15s; }
+/* After the candle is blown out: a soft warm glow pulses under it, until it's clicked */
+.wish-plane::before {
+  content: "";
+  position: absolute;
+  inset: 30% 10%;
+  border-radius: 50%;
+  box-shadow: 0 0 14px 7px var(--lamp-mid);
+  opacity: 0;
+  pointer-events: none;
+}
+.is-candle-out .wish-plane:not(.is-used)::before { animation: invite 2.8s ease-in-out infinite; }
+@keyframes invite {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.plane__wing { fill: var(--plane-wing); }
+.plane__fold { fill: var(--plane-fold); }
+.plane__shade { fill: var(--plane-shade); }
+
+/* The flying copy (in the room, then in the sky): moved with transform only */
+.plane-flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.plane-flyer svg { display: block; width: 100%; }
+
+/* The slip of paper for the wish: the same paper as the notes, placed by the plane */
+.note.wish-card,
+.note.fabric {
+  left: auto;                     /* left / top are set by script.js */
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  z-index: 5;
+  width: 280px;
+  padding: 26px 22px 18px;
+  rotate: -1.5deg;
+  animation: fade-in 0.35s var(--ease) backwards;
+}
+.note.wish-card.is-folding { pointer-events: none; }
+/* Room for "close" (top right) next to the handwritten title */
+.note.wish-card .note__title,
+.note.fabric .note__title { padding-right: 44px; }
+.wish-card__text {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink-30);
+  background: none;
+  font-family: var(--font-hand);
+  font-size: 0.9375rem;
+  line-height: 1.9;
+  color: var(--ink);
+  resize: none;
+  outline: none;
+}
+.wish-card__text::placeholder { color: var(--ink-70); }
+.wish-card__text:focus-visible { border-bottom-color: var(--ink); }
+.wish-card__fly {
+  margin-top: 14px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid var(--ink);
+  background: none;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.125rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.wish-card__fly:hover { background: var(--ink); color: var(--paper); }
+.wish-card__fly:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- The armchair's velvets (from day 4) ---------- */
+
+/* The painted velvets over the chair: hidden until chosen, crossfaded with opacity (400ms) */
+.armchair-velvet {
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.armchair-velvet.is-shown { opacity: 1; }
+/* The pointer only over the chair itself (script.js checks the pixels) */
+.scene__inner.is-over-chair { cursor: pointer; }
+
+.fabric__name {
+  margin-top: 8px;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-70);
+}
+
+/* Five round swatches. The button is 44px for fingers; the velvet circle is
+   drawn inside it, with a soft inner light and shade so it reads as fabric. */
+.swatches {
+  display: flex;
+  gap: 4px;
+  margin: 12px -6px 0;
+}
+.swatch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.swatch::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow:
+    inset 2px 3px 5px color-mix(in srgb, var(--cream) 22%, transparent),
+    inset -3px -4px 6px var(--paper-shadow),
+    0 1px 2px var(--paper-shadow);
+  transition: scale 0.2s var(--ease);
+}
+.swatch:hover::before { scale: 1.08; }
+.swatch[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+.swatch:focus-visible { outline: 1.5px solid var(--ink-70); outline-offset: -1px; }
+.swatch--emerald  { --swatch: var(--velvet-emerald); }
+.swatch--bordeaux { --swatch: var(--velvet-bordeaux); }
+.swatch--midnight { --swatch: var(--velvet-midnight); }
+.swatch--mustard  { --swatch: var(--velvet-mustard); }
+.swatch--plum     { --swatch: var(--velvet-plum); }
 
 /* ---------- 6. Interface: title + counter (top) ---------- */
 
@@ -1088,6 +1330,15 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   /* The hint sits in the middle of the glass */
   .window-hint { top: 38.2%; }
 
+  /* The wish line: beside the candle, level with the flame, so it never meets
+     the calendar at the bottom of the screen (6% = from under the candle up to the flame) */
+  .wish-line {
+    max-width: 10em;
+    font-size: 0.8125rem;
+    text-align: left;
+    translate: 22px calc(-50% - var(--scene-h) * 0.06);
+  }
+
   /* A smaller stamp; the handwritten line goes under it, right-aligned */
   .stamp { width: 60px; padding: 4px; }
   .stamp__frame { padding: 7px 2px 3px; }
@@ -1126,4 +1377,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
     animation: none !important;
     transition: none !important;
   }
+  /* the plane's invitation stays as a still, soft glow */
+  .is-candle-out .wish-plane:not(.is-used)::before { opacity: 0.6; }
 }

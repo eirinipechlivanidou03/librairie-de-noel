@@ -40,18 +40,27 @@ const SCONCES = {
 };
 
 const LAYERS = {
-  // From the back to the front: the fairy lights (unlit bulbs under the lit ones), then the reading corner.
+  // From the back to the front: the fairy lights (unlit bulbs under the lit ones), the ladder,
+  // the reading corner, its side table, the blown-out candle, then the armchair's velvets.
   // v = a version number, bumped when the picture is replaced (so browsers fetch the new one)
-  'lights-left-off':  { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 8, alt: '' },
-  'lights-right-off': { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 8, alt: '' },
-  'lights-left':      { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 8, alt: 'Fairy lights along the top shelves on the left.' },
-  'lights-right':     { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 8, alt: 'Fairy lights along the top shelves on the right.' },
+  'lights-left-off':  { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 10, alt: '' },
+  'lights-right-off': { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: '' },
+  'lights-left':      { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 10, alt: 'Fairy lights along the top shelves on the left.' },
+  'lights-right':     { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: 'Fairy lights along the top shelves on the right.' },
+  'ladder-static':    { x: 85.054, y: 16.829, w: 11.258, h: 79.138, v: 10, alt: 'A wooden library ladder leaning on the shelves.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
-  corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
+  corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, v: 10, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
                   glow: { x: 81.4, y: 62, size: 11 } },
   // The side table again, cut out whole (all its legs and the book shelf underneath), over the corner
-  'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 9, alt: '' },
+  'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 10, alt: '' },
+  // The candle blown out: hidden until someone blows (see 10c)
+  'candle-off': { x: 81.366, y: 68.150, w: 3.727,  h: 8.206,  v: 10, alt: '' },
+  // The armchair in four other velvets, laid exactly over the green one, hidden until chosen (see 10f)
+  'armchair-bordeaux': { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
+  'armchair-midnight': { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
+  'armchair-mustard':  { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
+  'armchair-plum':     { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
@@ -76,12 +85,13 @@ const DAYS = [
   { day: 2,  layer: 'corner', with: ['side-table'],   // with: layers that arrive together with it
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right'],   // also: layers that arrive quietly
+  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right', 'ladder-static'],   // also: layers that arrive quietly
     title: 'Fairy lights',
     text: 'Fairy lights along the top shelves tonight. Touch a bulb to switch them off, and again to switch them back on.' },
   { day: 4,  layer: null, interaction: 'candle',
-    title: 'Light the candle',
-    text: 'It flickers every time the door opens and lets the cold in. Touch the flame to blow it out, and again to light it.' },
+    also: ['candle-off', 'armchair-bordeaux', 'armchair-midnight', 'armchair-mustard', 'armchair-plum'],
+    title: 'A candle to wish on',
+    text: 'Blow out the candle and make a wish. Then fold it into the paper plane on the windowsill and send it off over Paris. Oh, and the upholsterer left a few velvet swatches tucked in the armchair.' },
   { day: 5,  layer: null, interaction: 'cocoa',
     title: 'Hot chocolate',
     text: 'Thick, dark and still steaming, right next to the armchair. Hold your hand over the cup and watch the steam rise. Careful, it’s hot.' },
@@ -494,6 +504,37 @@ function clickSound() {
   osc.start(t);
   osc.stop(t + 0.06);
 }
+
+// Soft noise through a band-pass filter: the base of the "puff" and the "whoosh".
+// from / to = the filter's pitch at the start and the end, peak = loudness.
+function airSound({ duration, from, to, peak, attack }) {
+  const out = soundOut();
+  if (!out) return;
+  const ctx = sound.ctx;
+  const t = ctx.currentTime;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 0.9;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.exponentialRampToValueAtTime(to, t + duration);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(peak, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  noise.connect(filter).connect(gain).connect(out);
+  noise.start(t);
+  noise.stop(t + duration);
+}
+
+// Blowing out the candle: a short, soft breath
+const puffSound = () => airSound({ duration: 0.32, from: 900, to: 420, peak: 0.09, attack: 0.03 });
+// A paper plane taking off: a slow rising swish
+const whooshSound = () => airSound({ duration: 0.9, from: 380, to: 1500, peak: 0.05, attack: 0.25 });
 
 
 /* ---------- 9. Panorama on phones ----------
@@ -1192,19 +1233,23 @@ function makeGrain(lightHex) {
 
 /* ---------- 10c. The side table: the candle (from day 4) and the cup (from day 5) ----------
    Both are painted into the reading corner picture (corner.webp). Here we only add
-   what moves: the candle's warm glow (click to blow it out / light it again) and
-   the steam over the cup (rises a little more with a hand over it).
-   Positions are % of the scene, measured on corner.webp. */
+   what moves: the candle's warm glow and the steam over the cup.
+   From day 4 the candle can be blown out: a picture of the blown-out candle
+   (candle-off.webp) fades in over the lit one, a thread of smoke rises from the
+   wick, and a little handwritten line suggests making a wish. Click it again to
+   light it. Positions are % of the scene, measured on corner.webp. */
 
 const TABLE = {
-  flame: { x: 83.11, y: 71.55 },    // the middle of the candle flame
-  candle: { x: 83.1, y: 72.6 },     // the middle of the candle (the button)
+  flame: { x: 83.11, y: 71.55 },    // the middle of the candle flame (its glow)
+  wick: { x: 83.15, y: 71.6 },      // the wick: the button and the smoke start here
   cup: { x: 78.46, y: 71.7 },       // the rim of the cup (the steam starts here)
 };
+const WISH_LINE = 'Close your eyes & make a Christmas wish… then send it to Paris.';
 
 function setupTable(currentDay) {
   if (currentDay < 2) return;                          // the table arrives with the reading corner
-  const inner = document.querySelector('.scene__inner');
+  const scene = document.getElementById('scene');
+  const inner = scene.querySelector('.scene__inner');
 
   // Always on, from day 2: the candle flame glows and flickers, the cup steams
   const glow = addGlow({ x: TABLE.flame.x, y: TABLE.flame.y, size: 3.2, speed: 3.7, delay: 0 });
@@ -1215,31 +1260,49 @@ function setupTable(currentDay) {
 
   // Day 4 on: click the candle to blow it out, and again to light it
   if (currentDay >= 4) {
-    const out = document.createElement('span');
-    out.className = 'candle-out';
-    placeInScene(out, TABLE.flame);
-    const smoke = makeWisps('smoke', 1);
-    placeInScene(smoke, TABLE.flame);
+    const smoke = candleSmoke();
+    const line = document.createElement('p');
+    line.className = 'wish-line';
+    line.textContent = WISH_LINE;
+    line.setAttribute('role', 'status');               // read out once, when it appears
+    placeInScene(line, { x: TABLE.wick.x, y: TABLE.wick.y + 6 });
+    let lineTimer = 0;
 
+    // A round button about 28px around the wick (56px across: easy to hit, even with a finger)
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'table-spot';
-    placeInScene(button, TABLE.candle);
+    button.className = 'candle-spot';
+    placeInScene(button, TABLE.wick);
     let lit = true;
     const label = () => button.setAttribute('aria-label', lit ? 'Blow out the candle' : 'Light the candle');
     label();
+
+    // Hover (or keyboard focus): the flame's glow grows a little, while it's lit
+    const hover = on => glow.classList.toggle('is-hover', on && lit);
+    button.addEventListener('pointerenter', () => hover(true));
+    button.addEventListener('pointerleave', () => hover(false));
+    button.addEventListener('focus', () => hover(true));
+    button.addEventListener('blur', () => hover(false));
+
     button.addEventListener('click', () => {
       lit = !lit;
+      scene.classList.toggle('is-candle-out', !lit);   // shows candle-off.webp (style.css)
       glow.classList.toggle('is-off', !lit);
-      out.classList.toggle('is-out', !lit);
-      if (!lit) {                                      // a thread of smoke, once
-        smoke.classList.remove('is-puffing');
-        void smoke.offsetWidth;                        // restart the animation
-        smoke.classList.add('is-puffing');
+      glow.classList.remove('is-hover');
+      clearTimeout(lineTimer);
+      if (!lit) {
+        smoke.puff();
+        puffSound();
+        line.textContent = WISH_LINE;
+        line.classList.add('is-shown');
+        lineTimer = setTimeout(() => line.classList.remove('is-shown'), 6000);
+      } else {
+        line.classList.remove('is-shown');
       }
       label();
     });
-    inner.append(out, smoke, button);
+    glow.after(smoke.canvas);                          // over the candle, under the interface
+    inner.append(line, button);
   }
 
   // Day 5 on: a hand over the cup makes the steam rise a little more
@@ -1264,17 +1327,58 @@ function setupTable(currentDay) {
   }
 }
 
-// A box of soft wisps (used for the candle smoke)
-function makeWisps(className, count) {
-  const box = document.createElement('div');
-  box.className = className;
-  box.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < count; i++) {
-    const wisp = document.createElement('span');
-    wisp.className = 'steam__wisp';
-    box.append(wisp);
+// The smoke of a blown-out candle: a thin grey thread that rises slowly, sways and
+// fades (about 2.5s). Drawn on a small canvas above the wick, only while it moves.
+function candleSmoke() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'candle-smoke';
+  canvas.setAttribute('aria-hidden', 'true');
+  placeInScene(canvas, { x: TABLE.wick.x - 3, y: TABLE.wick.y - 18, w: 6, h: 18 });
+  const ctx = canvas.getContext('2d');
+  let width = 0, height = 0, start = 0, frame = 0;
+  const puffs = [];
+
+  function draw(now) {
+    const t = (now - start) / 1000;
+    ctx.clearRect(0, 0, width, height);
+    // a new puff every frame for the first 0.9s: together they make one thread
+    if (t < 0.9) puffs.push({ born: t, phase: Math.random() * Math.PI * 2 });
+    const unit = height / 100;
+    let alive = false;
+    for (const p of puffs) {
+      const age = t - p.born;
+      const life = 1.6;
+      if (age > life) continue;
+      alive = true;
+      const k = age / life;                                    // 0 → 1 over its life
+      const y = height - 2 - k * height * 0.92;                // rises to near the top
+      const x = width / 2 + Math.sin(age * 2.4 + p.phase * 0.25 + p.born * 6) * k * width * 0.22;
+      const r = (0.6 + k * 2.6) * unit;                        // thin at the wick, wider higher up
+      ctx.fillStyle = `rgba(190, 184, 178, ${0.2 * (1 - k) * Math.min(1, age * 6)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (alive || t < 0.9) frame = requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, width, height);
   }
-  return box;
+
+  return {
+    canvas,
+    puff() {
+      if (reduceMotion) return;                                // no moving smoke
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.offsetWidth;
+      height = canvas.offsetHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cancelAnimationFrame(frame);
+      puffs.length = 0;
+      start = performance.now();
+      frame = requestAnimationFrame(draw);
+    },
+  };
 }
 
 
@@ -1388,8 +1492,10 @@ function setupBookmarks(currentDay) {
 const BULB_RADIUS = 10;    // CSS px around the pointer
 const BULB_ALPHA = 0.3;    // how opaque a pixel must be to count as a bulb
 
-// Reads a picture's alpha at its natural size; returns "is a bulb within BULB_RADIUS of this point?"
-function bulbReader(img) {
+// Reads a picture's alpha at its natural size, once. Returns a test:
+// "is there a pixel more opaque than minAlpha within radius CSS px of this point?"
+// (radius 0 = just the pixel under the pointer)
+function pixelReader(img, radius, minAlpha) {
   const w = img.naturalWidth, h = img.naturalHeight;
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -1398,13 +1504,17 @@ function bulbReader(img) {
   o.drawImage(img, 0, 0);
   const data = o.getImageData(0, 0, w, h).data;
   const solid = new Uint8Array(w * h);
-  for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4 + 3] > BULB_ALPHA * 255;
+  for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4 + 3] > minAlpha * 255;
 
   return (clientX, clientY) => {
     const r = img.getBoundingClientRect();
     const scale = w / r.width;                          // picture pixels per CSS pixel
     const cx = (clientX - r.left) * scale, cy = (clientY - r.top) * scale;
-    const rad = BULB_RADIUS * scale;
+    const rad = radius * scale;
+    if (rad < 1) {                                      // just the pixel under the pointer
+      const x = Math.floor(cx), y = Math.floor(cy);
+      return x >= 0 && y >= 0 && x < w && y < h && solid[y * w + x] === 1;
+    }
     if (cx < -rad || cy < -rad || cx > w + rad || cy > h + rad) return false;
     for (let y = Math.max(0, Math.floor(cy - rad)); y <= Math.min(h - 1, cy + rad); y++) {
       for (let x = Math.max(0, Math.floor(cx - rad)); x <= Math.min(w - 1, cx + rad); x++) {
@@ -1439,7 +1549,7 @@ function setupFairyLights(currentDay) {
 
   let hit = () => false;
   Promise.all(unlit.map(img => img.decode())).then(() => {
-    const readers = unlit.map(bulbReader);
+    const readers = unlit.map(img => pixelReader(img, BULB_RADIUS, BULB_ALPHA));
     hit = (x, y) => readers.some(onBulb => onBulb(x, y));
   }).catch(() => { /* no clicks on the pictures: the button still works */ });
 
@@ -1451,6 +1561,317 @@ function setupFairyLights(currentDay) {
   inner.addEventListener('pointermove', e => {
     inner.classList.toggle('is-over-lights', free(e.target) && hit(e.clientX, e.clientY));
   });
+}
+
+
+/* ---------- 10f. The armchair's velvets (from day 4) ----------
+   Click (or tap) the armchair: the upholsterer's swatches, a little card of five
+   velvets. Each velvet is its own painted picture of the chair, laid exactly over
+   the green one and hidden (opacity 0) until chosen. Emerald = the original, no
+   picture. The pictures are big and mostly transparent, so like the fairy lights
+   they never take clicks: we read the alpha of one of them and check whether the
+   click landed on the chair itself. Not saved: a refresh brings back the green. */
+
+const VELVETS = [
+  { name: 'emerald',       layer: null },              // the original chair
+  { name: 'bordeaux',      layer: 'armchair-bordeaux' },
+  { name: 'midnight blue', layer: 'armchair-midnight' },
+  { name: 'mustard',       layer: 'armchair-mustard' },
+  { name: 'plum',          layer: 'armchair-plum' },
+];
+const CHAIR_ALPHA = 0.3;
+
+function setupArmchair(currentDay) {
+  if (currentDay < 4) return;
+  const inner = document.querySelector('.scene__inner');
+  const card = document.getElementById('fabric');
+  const list = document.getElementById('swatches');
+  const nameText = document.getElementById('fabricName');
+  const pics = VELVETS.filter(v => v.layer).map(v => document.getElementById(`layer-${v.layer}`));
+  pics.forEach(img => img.classList.add('armchair-velvet'));
+
+  // For keyboards and screen readers: a real (hidden) button
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'visually-hidden chair-switch';
+  button.textContent = 'Choose a velvet for the armchair';
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('click', () => (card.hidden ? open() : close()));
+  inner.append(button);
+
+  // Crossfade (400ms) with no green showing halfway. The pictures keep their order:
+  // a velvet ABOVE the one on show fades in over it, then the old one goes;
+  // a velvet BELOW it appears at once underneath, and the one on top fades away.
+  let shown = null;
+  const set = (img, on, instant) => {
+    if (instant) img.style.transition = 'none';
+    img.classList.toggle('is-shown', on);
+    if (instant) { void img.offsetWidth; img.style.transition = ''; }
+  };
+  function wear(velvet) {
+    const next = velvet.layer ? document.getElementById(`layer-${velvet.layer}`) : null;
+    if (next === shown) return;
+    const old = shown;
+    shown = next;
+    if (next && (!old || pics.indexOf(next) > pics.indexOf(old))) {
+      set(next, true);
+      if (old) setTimeout(() => { if (shown !== old) set(old, false, true); }, 400);
+    } else {
+      if (next) set(next, true, true);
+      if (old) set(old, false);
+    }
+  }
+
+  VELVETS.forEach((velvet, i) => {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = `swatch swatch--${velvet.name.split(' ')[0]}`;
+    swatch.setAttribute('aria-label', `${velvet.name} velvet`);
+    swatch.setAttribute('aria-pressed', String(i === 0));
+    swatch.addEventListener('click', () => {
+      wear(velvet);
+      nameText.textContent = `${velvet.name} velvet`;
+      list.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === swatch)));
+    });
+    list.append(swatch);
+  });
+
+  let openedAt = null;                                 // where the chair was clicked (for placing the card)
+  function open(point) {
+    openedAt = point || null;
+    card.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    place();
+    card.focus({ preventScroll: true });
+  }
+  function close(returnFocus = true) {
+    if (card.hidden) return;
+    card.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (returnFocus && !openedAt) button.focus({ preventScroll: true });
+  }
+  document.getElementById('fabricClose').addEventListener('click', () => close());
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  // Clicks on the chair itself (alpha > 0.3 on the bordeaux picture)
+  let onChair = () => false;
+  pics[0].decode().then(() => {
+    onChair = pixelReader(pics[0], 0, CHAIR_ALPHA);
+  }).catch(() => { /* no clicks on the picture: the hidden button still works */ });
+  const free = target => !target.closest('button, a, .fog, .note');
+  inner.addEventListener('click', e => {
+    if (!free(e.target) || !onChair(e.clientX, e.clientY)) return;
+    card.hidden ? open({ x: e.clientX, y: e.clientY }) : close(false);
+  });
+  inner.addEventListener('pointermove', e => {
+    inner.classList.toggle('is-over-chair', free(e.target) && onChair(e.clientX, e.clientY));
+  });
+  // A click anywhere else puts the swatches away (but not the click that opens them)
+  document.addEventListener('pointerdown', e => {
+    if (card.hidden || card.contains(e.target) || e.target === button) return;
+    if (free(e.target) && onChair(e.clientX, e.clientY)) return;
+    close(false);
+  });
+
+  // Desktop: left of the armchair, level with its back. Phones: centred, under the title.
+  function place() {
+    const r = pics[0].getBoundingClientRect();
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.left - 24 - w;
+    const top = vw < 640 ? 96 : r.top;
+    card.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  window.addEventListener('resize', () => { if (!card.hidden) place(); });
+}
+
+
+/* ---------- 10g. A wish for Paris (from day 4) ----------
+   A paper plane rests on the windowsill. Click it: a slip of paper to write a wish
+   on. "fold & fly" folds the paper into the plane, which glides up to the window,
+   goes through the glass and climbs over the rooftops (drawn inside the window's
+   mask, behind the steam), until it's only a tiny warm star in the sky. Each wish
+   adds a star, for this visit only. The wish is never sent or saved anywhere.
+   After the candle is blown out, the plane glows softly to invite a click. */
+
+const PLANE = { x: 56, y: 67.5, w: 3.2 };             // on the windowsill (% of the scene)
+const WINDOW_MIDDLE = { x: 50, y: 45 };                 // where it goes through the glass
+// The folded plane, nose to the left: top wing, the fold underneath, the near wing's shade
+const PLANE_SVG = `<svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
+  <path class="plane__fold" d="M16 15 L38 2 L21 22 Z"/>
+  <path class="plane__wing" d="M2 12 L38 2 L16 15 Z"/>
+  <path class="plane__shade" d="M2 12 L16 15 L14 18.5 Z"/>
+</svg>`;
+
+function setupWish(currentDay) {
+  if (currentDay < 4) return;
+  const scene = document.getElementById('scene');
+  const inner = scene.querySelector('.scene__inner');
+  const sky = document.getElementById('sky');
+  const card = document.getElementById('wishCard');
+  const text = document.getElementById('wishText');
+  const status = document.getElementById('wishStatus');
+  placeInScene(sky, WINDOW_GLASS);
+  sky.hidden = false;
+
+  // The plane on the sill (a real button)
+  const plane = document.createElement('button');
+  plane.type = 'button';
+  plane.className = 'wish-plane';
+  plane.setAttribute('aria-label', 'Write a wish for Paris');
+  plane.setAttribute('aria-expanded', 'false');
+  plane.innerHTML = PLANE_SVG;
+  placeInScene(plane, PLANE);
+  document.getElementById('layers').after(plane);     // in the room: under the lamp light and the shade
+  plane.addEventListener('click', () => (card.hidden ? open() : close()));
+
+  function open() {
+    plane.classList.add('is-used');                    // it has been found: no more glowing invitation
+    card.hidden = false;
+    card.classList.remove('is-folding');
+    plane.setAttribute('aria-expanded', 'true');
+    place();
+    text.focus({ preventScroll: true });
+  }
+  function close(returnFocus = true) {
+    if (card.hidden) return;
+    card.hidden = true;
+    plane.setAttribute('aria-expanded', 'false');
+    if (returnFocus) plane.focus({ preventScroll: true });
+  }
+  document.getElementById('wishClose').addEventListener('click', () => close());
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', e => {
+    if (!card.hidden && !flying && !card.contains(e.target) && !plane.contains(e.target)) close(false);
+  });
+
+  // Desktop: to the right of the plane (so the window stays clear for the flight). Phones: centred.
+  function place() {
+    const r = plane.getBoundingClientRect();
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.right + 24;
+    const top = vw < 640 ? 96 : r.bottom - h;
+    card.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  window.addEventListener('resize', () => { if (!card.hidden) place(); });
+
+  // fold & fly
+  let flying = false;
+  document.getElementById('wishFly').addEventListener('click', async () => {
+    if (flying) return;
+    flying = true;
+    const star = nextStar();
+    if (reduceMotion) {                                 // no flight: the paper goes, the star appears
+      card.hidden = true;
+      addStar(star);
+      done();
+      return;
+    }
+    whooshSound();
+    await foldCard();
+    card.hidden = true;
+    plane.classList.add('is-away');                    // the plane on the sill is the one that flies
+    await flyInside();
+    await flyOutside(star);
+    done();
+  });
+
+  function done() {
+    text.value = '';                                   // the wish is gone: nothing is kept
+    plane.setAttribute('aria-expanded', 'false');
+    plane.classList.remove('is-away');                 // a fresh sheet folded on the sill
+    status.textContent = 'Your wish flew out over Paris. A new star is shining in the sky.';
+    flying = false;
+  }
+
+  // 1. The paper folds into the plane: it closes up, turns, and shrinks onto the sill (0.8s)
+  function foldCard() {
+    const c = card.getBoundingClientRect();
+    const p = plane.getBoundingClientRect();
+    const dx = p.left + p.width / 2 - (c.left + c.width / 2);
+    const dy = p.top + p.height / 2 - (c.top + c.height / 2);
+    card.classList.add('is-folding');
+    return card.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: 'perspective(600px) rotateX(55deg) scale(0.75, 0.5)', opacity: 1, offset: 0.35 },
+      { transform: `translate(${dx * 0.6}px, ${dy * 0.6}px) perspective(600px) rotateY(50deg) scale(0.3, 0.2) rotate(-12deg)`, opacity: 0.9, offset: 0.75 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.06) rotate(-20deg)`, opacity: 0 },
+    ], { duration: 800, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished;
+  }
+
+  // A flying copy of the plane, in a box (the room or the sky) whose origin is (ox, oy) in scene %
+  function flyer(parent, widthPercent) {
+    const el = document.createElement('div');
+    el.className = 'plane-flyer';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = PLANE_SVG;
+    el.style.width = widthPercent + '%';
+    parent.append(el);
+    return el;
+  }
+  const sceneSize = () => ({ w: inner.offsetWidth, h: inner.offsetHeight });
+
+  // 2. In the room: from the sill, a curve up and over to the middle of the glass (1.4s)
+  function flyInside() {
+    const { w, h } = sceneSize();
+    const el = flyer(inner, PLANE.w);
+    plane.after(el);
+    const p0 = PLANE, c = { x: 61, y: 47 }, p1 = WINDOW_MIDDLE;   // a quadratic curve
+    const frames = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, u = 1 - t;
+      const x = u * u * p0.x + 2 * u * t * c.x + t * t * p1.x;
+      const y = u * u * p0.y + 2 * u * t * c.y + t * t * p1.y;
+      const tilt = 14 * Math.sin(Math.PI * t) - 6 * t;          // nose up on the climb, then level
+      frames.push({ transform: `translate(${x / 100 * w}px, ${y / 100 * h}px) rotate(${tilt}deg) scale(${1 + 0.1 * t})` });
+    }
+    return el.animate(frames, { duration: 1400, easing: 'ease-in-out' }).finished.then(() => el.remove());
+  }
+
+  // 3. Outside: inside the window's mask, it climbs, wobbles and shrinks into a star (3s)
+  function flyOutside(star) {
+    const { w, h } = sceneSize();
+    const gx = x => (x - WINDOW_GLASS.x) / 100 * w;              // scene % → px inside the sky box
+    const gy = y => (y - WINDOW_GLASS.y) / 100 * h;
+    const el = flyer(sky, PLANE.w / WINDOW_GLASS.w * 100);
+    const frames = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30;
+      const e = 1 - Math.pow(1 - t, 2);                           // slows down as it goes far
+      const x = WINDOW_MIDDLE.x + (star.x - WINDOW_MIDDLE.x) * e + Math.sin(t * Math.PI * 3) * 1.2 * (1 - t);
+      const y = WINDOW_MIDDLE.y + (star.y - WINDOW_MIDDLE.y) * e;
+      const wobble = Math.sin(t * Math.PI * 4) * 7 * (1 - t);
+      frames.push({
+        transform: `translate(${gx(x)}px, ${gy(y)}px) rotate(${wobble - 4}deg) scale(${1.1 - 1.02 * e})`,
+        opacity: t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15,
+      });
+    }
+    const flight = el.animate(frames, { duration: 3000, easing: 'linear' }).finished;
+    setTimeout(() => addStar(star), 2700);                        // the star lights as the plane fades
+    return flight.then(() => el.remove());
+  }
+
+  // Stars: the first one high under the arch, the next ones scattered around it
+  let count = 0;
+  function nextStar() {
+    count += 1;
+    if (count === 1) return { x: 50, y: 15 };
+    const angle = count * 2.4;                                    // spread them out (golden angle)
+    const r = 1.6 + Math.min(count, 12) * 0.55;
+    return { x: 50 + Math.cos(angle) * r * 1.4, y: 16 + Math.abs(Math.sin(angle)) * r * 1.6 };
+  }
+  function addStar(star) {
+    const el = document.createElement('span');
+    el.className = 'wish-star';
+    el.style.left = (star.x - WINDOW_GLASS.x) / WINDOW_GLASS.w * 100 + '%';
+    el.style.top = (star.y - WINDOW_GLASS.y) / WINDOW_GLASS.h * 100 + '%';
+    el.style.setProperty('--twinkle', `${3.2 + Math.random() * 2.4}s`);
+    el.style.setProperty('--twinkle-delay', `${-Math.random() * 4}s`);
+    sky.append(el);
+  }
 }
 
 
@@ -1471,6 +1892,8 @@ setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
 setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (day 3+)
+setupArmchair(currentDay);         // the upholsterer's velvet swatches (day 4+)
+setupWish(currentDay);             // a paper plane to send a wish over Paris (day 4+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);

@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Homemade+Apple&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 
   <!-- Load the big room image early: it is the first thing people see -->
-  <link rel="preload" as="image" href="assets/room-empty.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/room-empty.webp?v=10" fetchpriority="high">
 
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -35,7 +35,7 @@
   <main class="stage" id="stage" tabindex="0" aria-label="The bookshop. Scroll sideways to look around the room.">
     <div class="scene" id="scene">
       <div class="scene__inner">
-        <img class="scene__base" src="assets/room-empty.webp" width="2576" height="1438"
+        <img class="scene__base" src="assets/room-empty.webp?v=10" width="2576" height="1438"
              alt="An empty Parisian bookshop at night: tall wooden shelves full of old books, and an arched window with purple curtains looking out on a snowy street.">
 
         <!-- The wall sconces switched off: these pictures fade in over the lit ones -->
@@ -43,6 +43,9 @@
 
         <!-- Snow: a canvas over the window glass, masked so flakes only show behind the glass -->
         <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+        <!-- From day 4: the sky over the rooftops, where the paper planes fly off and wishes
+             become stars (same mask as the snow, under the steam on the glass) -->
+        <div class="sky" id="sky" aria-hidden="true" hidden></div>
 
         <!-- Condensation on the glass (same mask as the snow). Drag on it to wipe it clear. -->
         <canvas class="fog" id="fog" aria-hidden="true" hidden></canvas>
@@ -164,6 +167,25 @@
     <h2 class="note__title" id="bookmarkTitle"></h2>
     <p class="note__text" id="bookmarkText"></p>
     <p class="note__next" id="bookmarkBy"></p>
+  </aside>
+
+  <!-- ============ A WISH FOR PARIS (day 4+) ============
+       Opened from the paper plane on the windowsill. The wish is never sent or saved. -->
+  <aside class="note wish-card" id="wishCard" role="group" aria-labelledby="wishTitle" tabindex="-1" hidden>
+    <button class="note__close" id="wishClose" type="button" aria-label="Put the paper back">close</button>
+    <h2 class="note__title" id="wishTitle">a wish for Paris</h2>
+    <label class="visually-hidden" for="wishText">Your wish (it stays here: it is never sent or saved)</label>
+    <textarea class="wish-card__text" id="wishText" maxlength="120" rows="3" placeholder="I wish…" spellcheck="false"></textarea>
+    <button class="wish-card__fly" id="wishFly" type="button">fold &amp; fly</button>
+  </aside>
+  <p class="visually-hidden" id="wishStatus" role="status"></p>
+
+  <!-- ============ THE UPHOLSTERER'S SWATCHES (day 4+) ============ -->
+  <aside class="note fabric" id="fabric" role="group" aria-labelledby="fabricTitle" tabindex="-1" hidden>
+    <button class="note__close" id="fabricClose" type="button" aria-label="Put the swatches away">close</button>
+    <h2 class="note__title" id="fabricTitle">the upholsterer’s swatches</h2>
+    <div class="swatches" id="swatches"></div>
+    <p class="fabric__name" id="fabricName" aria-live="polite">emerald velvet</p>
   </aside>
 
   <!-- Says "Postcard saved" to screen readers after the stamp is used -->
