@@ -153,10 +153,10 @@
     },
     "ladder-static": {
       "file": "assets/objects/ladder-static.webp",
-      "x": 85.054,
-      "y": 16.829,
-      "w": 11.258,
-      "h": 79.138
+      "x": 83.307,
+      "y": 17.038,
+      "w": 12.267,
+      "h": 76.565
     },
     "candle-off": {
       "file": "assets/objects/candle-off.webp",
@@ -167,31 +167,31 @@
     },
     "armchair-bordeaux": {
       "file": "assets/objects/armchair-bordeaux.webp",
-      "x": 57.453,
-      "y": 57.65,
-      "w": 19.759,
-      "h": 33.171
+      "x": 57.531,
+      "y": 58.136,
+      "w": 19.488,
+      "h": 33.102
     },
     "armchair-midnight": {
       "file": "assets/objects/armchair-midnight.webp",
-      "x": 57.453,
-      "y": 57.65,
-      "w": 19.759,
-      "h": 33.171
+      "x": 57.531,
+      "y": 58.136,
+      "w": 19.488,
+      "h": 33.102
     },
     "armchair-mustard": {
       "file": "assets/objects/armchair-mustard.webp",
-      "x": 57.453,
-      "y": 57.65,
-      "w": 19.759,
-      "h": 33.171
+      "x": 57.531,
+      "y": 58.136,
+      "w": 19.488,
+      "h": 33.102
     },
     "armchair-plum": {
       "file": "assets/objects/armchair-plum.webp",
-      "x": 57.453,
-      "y": 57.65,
-      "w": 19.759,
-      "h": 33.171
+      "x": 57.531,
+      "y": 58.136,
+      "w": 19.488,
+      "h": 33.102
     }
   }
 }

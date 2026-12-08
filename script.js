@@ -47,7 +47,7 @@ const LAYERS = {
   'lights-right-off': { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: '' },
   'lights-left':      { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 10, alt: 'Fairy lights along the top shelves on the left.' },
   'lights-right':     { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: 'Fairy lights along the top shelves on the right.' },
-  'ladder-static':    { x: 85.054, y: 16.829, w: 11.258, h: 79.138, v: 10, alt: 'A wooden library ladder leaning on the shelves.' },
+  'ladder-static':    { x: 83.307, y: 17.038, w: 12.267, h: 76.565, v: 13, alt: 'A wooden library ladder leaning on the shelves.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, v: 10, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
@@ -57,10 +57,10 @@ const LAYERS = {
   // The candle blown out: hidden until someone blows (see 10c)
   'candle-off': { x: 81.366, y: 68.150, w: 3.727,  h: 8.206,  v: 10, alt: '' },
   // The armchair in four other velvets, laid exactly over the green one, hidden until chosen (see 10f)
-'armchair-bordeaux': {x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 11, alt: '' },
-  'armchair-midnight': { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 11, alt: '' },
-  'armchair-mustard':  { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 11, alt: '' },
-  'armchair-plum':     { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 11, alt: '' },
+  'armchair-bordeaux': { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
+  'armchair-midnight': { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
+  'armchair-mustard':  { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
+  'armchair-plum':     { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
