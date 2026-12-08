@@ -57,10 +57,10 @@ const LAYERS = {
   // The candle blown out: hidden until someone blows (see 10c)
   'candle-off': { x: 81.366, y: 68.150, w: 3.727,  h: 8.206,  v: 10, alt: '' },
   // The armchair in four other velvets, laid exactly over the green one, hidden until chosen (see 10f)
-  'armchair-bordeaux': { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
-  'armchair-midnight': { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
-  'armchair-mustard':  { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
-  'armchair-plum':     { x: 57.453, y: 57.650, w: 19.759, h: 33.171, v: 10, alt: '' },
+'armchair-bordeaux': { x: 57.0, y: 57.650, w: 20.65, h: 33.171, v: 11, alt: '' },
+  'armchair-midnight': { x: 57.0, y: 57.650, w: 20.65, h: 33.171, v: 11, alt: '' },
+  'armchair-mustard':  { x: 57.0, y: 57.650, w: 20.65, h: 33.171, v: 11, alt: '' },
+  'armchair-plum':     { x: 57.0, y: 57.650, w: 20.65, h: 33.171, v: 11, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
