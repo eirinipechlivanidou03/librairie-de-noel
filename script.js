@@ -2066,112 +2066,77 @@ function setupReads(currentDay, onChair = () => false) {
 }
 
 
-/* ---------- 10i. Passers-by in the snow (from day 5) ----------
-   Small dark silhouettes walking past outside, one at a time, behind the frosty glass.
-   Pure SVG. They live in #street (masked to the glass, under the steam), so the frame,
-   curtains and fog cover them. Paused while the tab is hidden; none with reduced motion. */
+/* ---------- 10i. Life in the street, in light (from day 5) ----------
+   Through the glass (in #street: masked to the glass, under the steam):
+   - now and then a car passes: two soft headlights, or (1 in 3) red tail lights going away;
+   - a few windows across the street slowly come on or go off.
+   With reduced motion: no car, and the windows stay as they are. */
 
-const STREET = { feet: 63.5, from: 39, to: 62, height: 3.2 };   // % of the scene
-
-// viewBox width and height in "person heights" of 100 units (the umbrella pokes above: 112)
-const PASSERS_BY = [
-  { name: 'coat', w: 34, h: 100, svg: `
-    <circle cx="18" cy="8" r="6.5"/>
-    <path d="M12 14.5h12v5H12z"/><path d="M14 18l-6 14 3 1.2 6-13.5z"/>
-    <path d="M11 19q7-3 14 0l3 21 2 38q-12 3-24 0l3-38z"/>
-    <path d="M11 77h5l-1 23h-4zM19 77h5l1 23h-4z"/>` },
-  { name: 'umbrella', w: 50, h: 112, svg: `
-    <g class="umbrella">
-      <path d="M2 20Q25-2 48 20q-5.5-3-11 0-6-3-12 0-6-3-12 0-5.5-3-11 0z"/>
-      <path d="M24.4 3h1.2v32h-1.2z"/>
-    </g>
-    <circle cx="22" cy="29" r="6"/>
-    <path d="M15 36q7-3 14 0l2 22 1 30q-10 2.5-20 0l1-30z"/>
-    <path d="M27 38l-2-5 2-1.5 3 8z"/>
-    <path d="M15 87h5l-1 25h-4zM23 87h5l1 25h-4z"/>` },
-  { name: 'pair', w: 52, h: 100, svg: `
-    <circle cx="14" cy="8" r="6.5"/>
-    <path d="M7 19q7-3 14 0l3 21 2 38q-12 3-24 0l3-38z"/>
-    <path d="M7 77h5l-1 23H7zM15 77h5l1 23h-4z"/>
-    <circle cx="37" cy="8.5" r="6"/>
-    <path d="M30 18q7-3 14 0l2 34q-9 3-18 0z"/>
-    <path d="M31 51h5l-1 49h-4zM39 51h5l1 49h-4z"/>` },
+const CAR = { y: 63, from: 38, to: 63 };                  // % of the scene
+// Real windows on the buildings across the street (centre, % of the scene), placed by eye
+const STREET_WINDOWS = [
+  { x: 52.4, y: 47.4 }, { x: 54.2, y: 47.4 },             // the middle house, top floor
+  { x: 52.4, y: 51.0 }, { x: 54.1, y: 51.0 },             // the floor below
+  { x: 47.4, y: 47.0 },                                   // the tall house on the left
 ];
+const STREET_WINDOW_SIZE = { w: 0.6, h: 1.3 };
 
-function setupPassersBy(currentDay) {
-  if (currentDay < 5 || reduceMotion) return;
+function setupStreetLife(currentDay) {
+  if (currentDay < 5) return;
   const street = document.getElementById('street');
   placeInScene(street, WINDOW_GLASS);
   street.hidden = false;
 
   // From scene % to % of the glass box
   const gx = x => (x - WINDOW_GLASS.x) / WINDOW_GLASS.w * 100;
-  const gh = h => h / WINDOW_GLASS.h * 100;
+  const gy = y => (y - WINDOW_GLASS.y) / WINDOW_GLASS.h * 100;
   const random = (min, max) => min + Math.random() * (max - min);
 
-  let current = null;          // the one walking now
-  let waiting = false;         // the next one is due but someone is still walking
-  let timer = null, timerStart = 0, timerLeft = 0;
-
-  function walk() {
-    const who = PASSERS_BY[Math.floor(Math.random() * PASSERS_BY.length)];
-    const leftward = Math.random() < 0.5;
-    const size = random(0.9, 1.1);                         // ±10% each
-
-    const lane = document.createElement('div');
-    lane.className = 'passerby__lane';
-    lane.style.left = gx(STREET.from) + '%';
-    lane.style.width = (gx(STREET.to) - gx(STREET.from)) + '%';
-
-    const person = document.createElement('div');
-    person.className = 'passerby' + (leftward ? ' is-leftward' : '');
-    person.style.bottom = (100 - gh(STREET.feet - WINDOW_GLASS.y)) + '%';
-    person.style.height = (gh(STREET.height) * size * who.h / 100) + '%';
-    person.style.aspectRatio = `${who.w} / ${who.h}`;
-    person.innerHTML = `<svg viewBox="0 0 ${who.w} ${who.h}" aria-hidden="true">${who.svg}</svg>`;
-    lane.append(person);
-    street.append(lane);
-
-    // Across the window at an easy pace, fading in and out at the ends
-    const [from, to] = leftward ? ['100%', '0%'] : ['0%', '100%'];
-    const animation = lane.animate([
-      { transform: `translateX(${from})`, opacity: 0 },
-      { opacity: 1, offset: 0.12 },
-      { opacity: 1, offset: 0.88 },
-      { transform: `translateX(${to})`, opacity: 0 },
-    ], { duration: random(14000, 18000), easing: 'linear' });
-    current = lane;
-    animation.onfinish = () => {
-      lane.remove();
-      current = null;
-      if (waiting) { waiting = false; next(); }
-    };
-  }
-
-  // A new one every 12–18s, but only once the street is empty again
-  function arm(ms) {
-    timerStart = performance.now();
-    timerLeft = ms;
-    timer = setTimeout(() => { timer = null; current ? (waiting = true) : next(); }, ms);
-  }
-  function next() { walk(); arm(random(12000, 18000)); }
-  arm(5000);                                                // the first one, ~5s after load
-
-  // Hidden tab: everything stops where it is, and picks up again when you're back
-  document.addEventListener('visibilitychange', () => {
-    const animations = street.getAnimations({ subtree: true });
-    if (document.hidden) {
-      animations.forEach(a => a.pause());
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-        timerLeft -= performance.now() - timerStart;
-      } else timerLeft = -1;
-    } else {
-      animations.forEach(a => a.play());
-      if (timerLeft >= 0 && !timer && !waiting) arm(Math.max(0, timerLeft));
-    }
+  // The windows: a couple start lit
+  const windows = STREET_WINDOWS.map((spot, i) => {
+    const el = document.createElement('span');
+    el.className = 'lit-window' + (i === 0 || i === 3 ? ' is-on' : '');
+    el.style.left = gx(spot.x - STREET_WINDOW_SIZE.w / 2) + '%';
+    el.style.top = gy(spot.y - STREET_WINDOW_SIZE.h / 2) + '%';
+    el.style.width = (STREET_WINDOW_SIZE.w / WINDOW_GLASS.w * 100) + '%';
+    el.style.height = (STREET_WINDOW_SIZE.h / WINDOW_GLASS.h * 100) + '%';
+    street.append(el);
+    return el;
   });
+  if (reduceMotion) return;
+
+  // One window at a time, every 20–40s (skipped while the tab is hidden)
+  (function nextWindow() {
+    setTimeout(() => {
+      if (!document.hidden) windows[Math.floor(Math.random() * windows.length)].classList.toggle('is-on');
+      nextWindow();
+    }, random(20000, 40000));
+  })();
+
+  // A car every 14–22s, ~4s across, easing in and out, fading in and out at the ends
+  function passCar() {
+    const away = Math.random() < 1 / 3;
+    const leftward = Math.random() < 0.5;
+    const lane = document.createElement('div');
+    lane.className = 'car__lane';
+    lane.style.left = gx(CAR.from) + '%';
+    lane.style.width = (gx(CAR.to) - gx(CAR.from)) + '%';
+    lane.innerHTML = `<div class="car${away ? ' is-going-away' : ''}" style="top:${gy(CAR.y)}%">
+      <span class="car__light"></span><span class="car__light"></span><span class="car__wash"></span></div>`;
+    street.append(lane);
+    const duration = random(3600, 4400);
+    const [from, to] = leftward ? ['100%', '0%'] : ['0%', '100%'];
+    lane.animate([{ transform: `translateX(${from})` }, { transform: `translateX(${to})` }],
+      { duration, easing: 'ease-in-out' });
+    lane.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
+      { duration }).onfinish = () => lane.remove();
+  }
+  (function nextCar() {
+    setTimeout(() => {
+      if (!document.hidden) passCar();
+      nextCar();
+    }, random(14000, 22000));
+  })();
 }
 
 
@@ -2195,7 +2160,7 @@ setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (d
 const onChair = setupArmchair(currentDay);   // the upholsterer's velvet swatches (day 4+)
 setupWish(currentDay);             // a paper plane to send a wish over Paris (day 4+)
 setupReads(currentDay, onChair);   // tonight's read: the book stack's quiz (day 5+)
-setupPassersBy(currentDay);        // people walking past in the snow (day 5+)
+setupStreetLife(currentDay);       // a car passing, windows across the street (day 5+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);

@@ -37,7 +37,9 @@
   --ink-30: rgb(43 34 48 / 0.3);
   --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
   /* The paper plane on the windowsill (day 4): the same paper, in the dim room light */
-  --passerby: #2a2f3d;                    /* the people in the street, through the frost */
+  --headlight: #ffe6b0;                   /* a car passing in the street */
+  --tail-light: rgb(255 72 56);           /* the same car, going away */
+  --window-light: #ffcf8a;                /* windows lit across the street */
   --plane-wing: color-mix(in srgb, var(--paper) 80%, var(--plum));
   --plane-fold: color-mix(in srgb, var(--paper) 60%, var(--plum));
   --plane-shade: color-mix(in srgb, var(--paper) 48%, var(--plum));
@@ -229,10 +231,10 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .sky[hidden] { display: none; }
 
-/* People passing in the street (day 5+). Same box and mask as the snow, under the
-   steam on the glass, so the frame, curtains and fog cover them like everything outside.
-   .passerby__lane spans the walk (it slides by its own width, a transform only);
-   .passerby stands on the pavement; its svg bobs with each step. */
+/* Life in the street (day 5+), in light only. Same box and mask as the snow, under the
+   steam on the glass, so the frame, curtains and fog cover it like everything outside.
+   A car: .car__lane spans the street (it slides by its own width, a transform only),
+   .car is two soft lights with a faint wider glow on the snow under them. */
 .street {
   position: absolute;
   pointer-events: none;
@@ -245,34 +247,59 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .street[hidden] { display: none; }
 .street * { pointer-events: none; }
-.passerby__lane {
+
+.car__lane {
   position: absolute;
   top: 0;
   height: 100%;
   opacity: 0;
 }
-.passerby {
+.car {
+  --light: var(--headlight);
   position: absolute;
   left: 0;
-  translate: -50% 0;
-  opacity: 0.55;
-  filter: blur(1.5px);              /* seen through frosted glass */
+  width: 0;
+  height: 0;
 }
-.passerby svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: var(--passerby);
-  animation: passerby-step 0.5s ease-in-out infinite alternate;
+.car.is-going-away { --light: var(--tail-light); }
+.car__light,
+.car__wash {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
 }
-.passerby.is-leftward svg { scale: -1 1; }       /* walking right to left: face that way */
-.passerby .umbrella {
-  transform-box: view-box;
-  transform-origin: 25px 34px;                  /* the hand on the handle */
-  animation: passerby-sway 1.6s ease-in-out infinite alternate;
+/* The two lights, side by side, small and soft (far away, behind frosty glass) */
+.car__light {
+  width: 16px;
+  height: 12px;
+  background: radial-gradient(closest-side, var(--light) 35%, transparent);
+  opacity: 0.5;
+  filter: blur(2px);
 }
-@keyframes passerby-step { from { translate: 0 0; } to { translate: 0 -1.3px; } }
-@keyframes passerby-sway { from { rotate: -2deg; } to { rotate: 2deg; } }
+.car__light:first-child { left: -10px; }
+.car__light:nth-child(2) { left: 10px; }
+.car.is-going-away .car__light { width: 11px; height: 8px; opacity: 0.45; }
+/* The snow under them catches a little of the light */
+.car__wash {
+  top: 7px;
+  width: 72px;
+  height: 16px;
+  background: radial-gradient(closest-side, var(--light), transparent);
+  opacity: 0.2;
+  filter: blur(4px);
+}
+.car.is-going-away .car__wash { opacity: 0.08; }
+
+/* Windows across the street: small warm rectangles that slowly come on and go off */
+.lit-window {
+  position: absolute;
+  border-radius: 1px;
+  background: var(--window-light);
+  opacity: 0;
+  filter: blur(1.5px);
+  transition: opacity 1.5s var(--ease);
+}
+.lit-window.is-on { opacity: 0.45; }
 
 /* A wish, far away: a tiny warm star (4px) that twinkles slowly */
 .wish-star {
