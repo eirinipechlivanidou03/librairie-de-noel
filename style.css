@@ -822,7 +822,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* The slip of paper for the wish: the same paper as the notes, placed by the plane */
 .note.wish-card,
-.note.fabric {
+.note.fabric,
+.note.cat-slip {
   left: auto;                     /* left / top are set by script.js */
   right: auto;
   bottom: auto;
@@ -834,6 +835,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   animation: fade-in 0.35s var(--ease) backwards;
 }
 .note.wish-card.is-folding { pointer-events: none; }
+.note.cat-slip { width: 240px; padding: 24px 20px 16px; rotate: 1.5deg; }
 /* Room for "close" (top right) next to the handwritten title */
 .note.wish-card .note__title,
 .note.fabric .note__title { padding-right: 44px; }
@@ -1035,6 +1037,31 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .armchair-velvet.is-shown { opacity: 1; }
 /* The pointer only over the chair itself (script.js checks the pixels) */
 .scene__inner.is-over-chair { cursor: pointer; }
+
+/* ---------- The shop cat (from day 6) ---------- */
+
+/* Asleep: she breathes, very gently (scale only on Y, from her cushion up) */
+.layer.cat-breathing {
+  transform-origin: 50% 100%;
+  animation: cat-breathe 3.5s ease-in-out infinite alternate;
+}
+.layer.cat-breathing.is-new {
+  animation: arrive 2.6s var(--ease) 0.6s both, cat-breathe 3.5s ease-in-out infinite alternate;
+}
+@keyframes cat-breathe { from { scale: 1 1; } to { scale: 1 1.012; } }
+/* Over her pixels (the steam on the glass lies over her): a pointer, not the wiping cross */
+.scene__inner.is-over-cat,
+.scene__inner.is-over-cat .fog { cursor: pointer; }
+/* Sleepy z's, floating up from her head (position set by script.js) */
+.cat-z {
+  position: absolute;
+  font-family: var(--font-hand);
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 0 0 8px var(--plum);
+  opacity: 0;
+  pointer-events: none;
+}
 
 .fabric__name {
   margin-top: 8px;

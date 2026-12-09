@@ -64,7 +64,7 @@ const LAYERS = {
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
-  cat:          { x: 45.536, y: 64.534, w: 8.89,   h: 7.163,  alt: 'A ginger cat asleep on a cushion on the windowsill.' },
+  cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 15, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
   poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
 };
@@ -97,7 +97,7 @@ const DAYS = [
     text: 'The stack of books by the armchair always knows what you should read tonight. Just ask it.' },
   { day: 6,  layer: 'cat',
     title: 'The shop cat',
-    text: 'He came in from the snow, chose the warmest cushion on the windowsill and fell asleep. It looks like he is staying.' },
+    text: 'The shop cat has claimed the windowsill, and the cushion with it. Be gentle: she likes a pet or three.' },
   { day: 7,  layer: 'poinsettias',
     title: 'Poinsettias',
     text: 'Red leaves on the windowsill, bright against the snow outside.' },
@@ -529,6 +529,39 @@ function airSound({ duration, from, to, peak, attack }) {
   noise.connect(filter).connect(gain).connect(out);
   noise.start(t);
   noise.stop(t + duration);
+}
+
+// Petting the cat: a low, soft purr (~1.5s): filtered rumble, pulsing ~24 times a second
+function purrSound() {
+  const out = soundOut();
+  if (!out) return;
+  const ctx = sound.ctx;
+  const t = ctx.currentTime, duration = 1.5;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 150;
+  const pulse = ctx.createGain();                     // the purr's rhythm
+  pulse.gain.value = 0.5;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 24;
+  const depth = ctx.createGain();
+  depth.gain.value = 0.5;
+  lfo.connect(depth).connect(pulse.gain);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.22, t + 0.25);
+  gain.gain.setValueAtTime(0.22, t + duration - 0.5);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  noise.connect(filter).connect(pulse).connect(gain).connect(out);
+  noise.start(t);
+  noise.stop(t + duration);
+  lfo.start(t);
+  lfo.stop(t + duration);
 }
 
 // Blowing out the candle: a short, soft breath
@@ -1702,7 +1735,7 @@ function setupArmchair(currentDay) {
    adds a star, for this visit only. The wish is never sent or saved anywhere.
    After the candle is blown out, the plane glows softly to invite a click. */
 
-const PLANE = { x: 47, y: 67.5, w: 3.2 };             // on the windowsill (% of the scene)
+const PLANE = { x: 43.6, y: 64.27, w: 3.2 };          // on the little stack of books on the windowsill (% of the scene)
 const WINDOW_MIDDLE = { x: 50, y: 45 };                 // where it goes through the glass
 // The folded plane, nose to the left: top wing, the fold underneath, the near wing's shade
 const PLANE_SVG = `<svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
@@ -2140,6 +2173,90 @@ function setupStreetLife(currentDay) {
 }
 
 
+/* ---------- 10j. The shop cat (from day 6) ----------
+   Madeleine sleeps on the windowsill and breathes slowly (style.css). Click her
+   (her own pixels, alpha > 0.3): a soft purr and a few sleepy "z"s float up.
+   Every third pet, a slip of paper by the bookseller tells you who she is. */
+
+const CAT_ALPHA = 0.3;
+const CAT_HEAD = { x: 47.5, y: 65 };                      // where the z's start (% of the scene)
+
+function setupCat(currentDay) {
+  if (currentDay < 6) return;
+  const inner = document.querySelector('.scene__inner');
+  const img = document.getElementById('layer-cat');
+  const slip = document.getElementById('catSlip');
+  if (!img) return;
+  img.classList.add('cat-breathing');
+
+  let onCat = () => false;
+  img.decode().then(() => { onCat = pixelReader(img, 0, CAT_ALPHA); }).catch(() => {});
+  // The glass's steam lies over her: on her pixels, a click is a pet, not a wipe
+  const free = target => !target.closest('button, a, .note');
+  const over = e => free(e.target) && onCat(e.clientX, e.clientY);
+
+  // For keyboards and screen readers: a real (hidden) button
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'visually-hidden cat-pet';
+  button.textContent = 'Pet the shop cat';
+  button.addEventListener('click', () => pet());
+  inner.append(button);
+
+  let pets = 0;
+  function pet() {
+    purrSound();
+    sleepyZs();
+    pets++;
+    if (pets % 3 === 0) openSlip();
+  }
+
+  function sleepyZs() {
+    const count = 2 + Math.floor(Math.random() * 2);   // 2 or 3
+    for (let i = 0; i < count; i++) {
+      const z = document.createElement('span');
+      z.className = 'cat-z';
+      z.setAttribute('aria-hidden', 'true');
+      z.textContent = 'z';
+      z.style.fontSize = `${0.75 + i * 0.15}rem`;
+      placeInScene(z, CAT_HEAD);
+      inner.append(z);
+      const drift = 8 + i * 7;
+      const frames = reduceMotion
+        ? [{ opacity: 0 }, { opacity: 0.6 }, { opacity: 0 }]
+        : [{ opacity: 0, transform: 'translate(0, 0)' },
+           { opacity: 0.6, offset: 0.3 },
+           { opacity: 0, transform: `translate(${drift}px, ${-34 - i * 10}px)` }];
+      z.animate(frames, { duration: 1700, delay: i * 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
+        .onfinish = () => z.remove();
+    }
+  }
+
+  // The slip: above the cat on desktop, centred under the title on phones
+  function openSlip() {
+    slip.hidden = false;
+    const r = img.getBoundingClientRect();
+    const w = slip.offsetWidth, h = slip.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.left + r.width / 2 - w / 2;
+    const top = vw < 640 ? 96 : r.top - h - 16;
+    slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  const closeSlip = () => { slip.hidden = true; };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSlip(); });
+  document.addEventListener('pointerdown', e => {
+    if (slip.hidden || slip.contains(e.target) || over(e)) return;
+    closeSlip();
+  });
+
+  // Over her: the steam doesn't get the press, the cursor is a pointer, a click is a pet
+  inner.addEventListener('pointerdown', e => { if (over(e)) e.stopPropagation(); }, true);
+  inner.addEventListener('pointermove', e => inner.classList.toggle('is-over-cat', over(e)));
+  inner.addEventListener('click', e => { if (over(e)) pet(); });
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -2161,6 +2278,7 @@ const onChair = setupArmchair(currentDay);   // the upholsterer's velvet swatche
 setupWish(currentDay);             // a paper plane to send a wish over Paris (day 4+)
 setupReads(currentDay, onChair);   // tonight's read: the book stack's quiz (day 5+)
 setupStreetLife(currentDay);       // a car passing, windows across the street (day 5+)
+setupCat(currentDay);              // Madeleine, the shop cat: pet her (day 6+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);

@@ -83,10 +83,10 @@
     },
     "cat": {
       "file": "assets/objects/cat.webp",
-      "x": 45.536,
+      "x": 45.846,
       "y": 64.534,
-      "w": 8.89,
-      "h": 7.163
+      "w": 8.463,
+      "h": 7.371
     },
     "poinsettias": {
       "file": "assets/objects/poinsettias.webp",
