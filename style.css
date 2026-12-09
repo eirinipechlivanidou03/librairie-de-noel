@@ -37,6 +37,7 @@
   --ink-30: rgb(43 34 48 / 0.3);
   --binding: #5a2530;                    /* dark-red binding of the tear-off calendar */
   /* The paper plane on the windowsill (day 4): the same paper, in the dim room light */
+  --passerby: #2a2f3d;                    /* the people in the street, through the frost */
   --plane-wing: color-mix(in srgb, var(--paper) 80%, var(--plum));
   --plane-fold: color-mix(in srgb, var(--paper) 60%, var(--plum));
   --plane-shade: color-mix(in srgb, var(--paper) 48%, var(--plum));
@@ -227,6 +228,51 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   mask-repeat: no-repeat;
 }
 .sky[hidden] { display: none; }
+
+/* People passing in the street (day 5+). Same box and mask as the snow, under the
+   steam on the glass, so the frame, curtains and fog cover them like everything outside.
+   .passerby__lane spans the walk (it slides by its own width, a transform only);
+   .passerby stands on the pavement; its svg bobs with each step. */
+.street {
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask-image: url("assets/window-mask.png");
+  mask-image: url("assets/window-mask.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.street[hidden] { display: none; }
+.street * { pointer-events: none; }
+.passerby__lane {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  opacity: 0;
+}
+.passerby {
+  position: absolute;
+  left: 0;
+  translate: -50% 0;
+  opacity: 0.55;
+  filter: blur(1.5px);              /* seen through frosted glass */
+}
+.passerby svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--passerby);
+  animation: passerby-step 0.5s ease-in-out infinite alternate;
+}
+.passerby.is-leftward svg { scale: -1 1; }       /* walking right to left: face that way */
+.passerby .umbrella {
+  transform-box: view-box;
+  transform-origin: 25px 34px;                  /* the hand on the handle */
+  animation: passerby-sway 1.6s ease-in-out infinite alternate;
+}
+@keyframes passerby-step { from { translate: 0 0; } to { translate: 0 -1.3px; } }
+@keyframes passerby-sway { from { rotate: -2deg; } to { rotate: 2deg; } }
 
 /* A wish, far away: a tiny warm star (4px) that twinkles slowly */
 .wish-star {
@@ -858,8 +904,22 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .reads__step [tabindex="-1"]:focus { outline: none; }
 .reads .note__title { padding-right: 44px; }
 
+/* Progress: three small dots (filled = this question and the ones before) */
+.reads__dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.reads__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-30);
+}
+.reads__dots .is-on { background: var(--ink); }
+
 .reads__question {
-  margin-top: 12px;
+  margin-top: 10px;
   font-style: italic;
   font-size: 1.25rem;
   line-height: 1.35;

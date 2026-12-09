@@ -1896,31 +1896,55 @@ const MOODS = [
   { mood: 'romance',  answer: 'a little heart flutter' },
   { mood: 'magical',  answer: 'snow and a bit of magic' },
 ];
-const LENGTHS = ['just a chapter or two', 'until the candle burns down', 'who needs sleep?'];
+const FEELS = [
+  { feel: 'dreamy',   answer: 'slow and dreamy' },
+  { feel: 'gripping', answer: 'can’t put it down' },
+  { feel: 'light',    answer: 'light and funny' },
+];
+const LENGTHS = [
+  { length: 'short',  answer: 'just a chapter or two' },
+  { length: 'medium', answer: 'until the candle burns down' },
+  { length: 'long',   answer: 'who needs sleep?' },
+];
 
-// mood → [book 1, book 2, book 3] (book n = the n-th answer to "How long will you stay up?")
+// mood → its three books, each tagged with how it reads (feel) and how long it is (length)
 const BOOKS = {
   cozy: [
-    { title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', note: 'short enough to finish before your tea goes cold.' },
-    { title: 'The Little Paris Bookshop', author: 'Nina George', note: 'for anyone who believes a book can mend a heart.' },
-    { title: 'The Bookshop on the Corner', author: 'Jenny Colgan', note: 'a whole shop of second chances, best read under a blanket.' },
+    { title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', feel: 'dreamy', length: 'short', note: 'short enough to finish before your tea goes cold.' },
+    { title: 'The Little Paris Bookshop', author: 'Nina George', feel: 'dreamy', length: 'medium', note: 'for anyone who believes a book can mend a heart.' },
+    { title: 'The Bookshop on the Corner', author: 'Jenny Colgan', feel: 'light', length: 'long', note: 'a whole shop of second chances, best read under a blanket.' },
   ],
   dark: [
-    { title: 'The Guest', author: 'Emma Cline', note: 'keep the lamp on; trust no one at the party.' },
-    { title: 'The Silent Patient', author: 'Alex Michaelides', note: 'you’ll want to read the last page twice.' },
-    { title: 'The Therapy', author: 'Sebastian Fitzek', note: 'start it early. you won’t stop where you planned.' },
+    { title: 'The Guest', author: 'Emma Cline', feel: 'dreamy', length: 'short', note: 'keep the lamp on; trust no one at the party.' },
+    { title: 'The Silent Patient', author: 'Alex Michaelides', feel: 'gripping', length: 'medium', note: 'you’ll want to read the last page twice.' },
+    { title: 'Therapy', author: 'Sebastian Fitzek', feel: 'gripping', length: 'long', note: 'start it early. you won’t stop where you planned.' },
   ],
   romance: [
-    { title: 'In a Holidaze', author: 'Christina Lauren', note: 'a snowed-in cabin and a second chance at Christmas.' },
-    { title: 'The Holiday Swap', author: 'Maggie Knox', note: 'two sisters, two lives, one very merry mix-up.' },
-    { title: 'One Day in December', author: 'Josie Silver', note: 'best read by candlelight with a warm mug in hand.' },
+    { title: 'In a Holidaze', author: 'Christina Lauren', feel: 'light', length: 'short', note: 'a snowed-in cabin and a second chance at Christmas.' },
+    { title: 'The Holiday Swap', author: 'Maggie Knox', feel: 'light', length: 'medium', note: 'two sisters, two lives, one very merry mix-up.' },
+    { title: 'One Day in December', author: 'Josie Silver', feel: 'dreamy', length: 'long', note: 'best read by candlelight with a warm mug in hand.' },
   ],
   magical: [
-    { title: 'The Snow Child', author: 'Eowyn Ivey', note: 'quiet as falling snow, and just as hard to forget.' },
-    { title: 'The Night Circus', author: 'Erin Morgenstern', note: 'open it after dark, when the shop lights go low.' },
-    { title: 'The Bear and the Nightingale', author: 'Katherine Arden', note: 'a winter tale for the longest night of the year.' },
+    { title: 'The Bear and the Nightingale', author: 'Katherine Arden', feel: 'gripping', length: 'short', note: 'a winter tale for the longest night of the year.' },
+    { title: 'The Snow Child', author: 'Eowyn Ivey', feel: 'dreamy', length: 'medium', note: 'quiet as falling snow, and just as hard to forget.' },
+    { title: 'The Night Circus', author: 'Erin Morgenstern', feel: 'dreamy', length: 'long', note: 'open it after dark, when the shop lights go low.' },
   ],
 };
+
+// The three books of a mood, best first. Score: +2 if it reads the way you like,
+// +1 if its length is right, +0.5 if it's one step off. A tie goes to the right length.
+const LENGTH_STEPS = ['short', 'medium', 'long'];
+function rankBooks(mood, feel, length) {
+  const want = LENGTH_STEPS.indexOf(length);
+  return BOOKS[mood]
+    .map((book, i) => {
+      const away = Math.abs(LENGTH_STEPS.indexOf(book.length) - want);
+      const score = (book.feel === feel ? 2 : 0) + (away === 0 ? 1 : away === 1 ? 0.5 : 0);
+      return { book, score, rightLength: away === 0 ? 1 : 0, i };
+    })
+    .sort((a, b) => b.score - a.score || b.rightLength - a.rightLength || a.i - b.i)
+    .map(entry => entry.book);
+}
 
 function setupReads(currentDay, onChair = () => false) {
   if (currentDay < 5) return;
@@ -1948,8 +1972,8 @@ function setupReads(currentDay, onChair = () => false) {
     spot.after(hint);
   }
 
-  // The quiz: where we are, and what was chosen
-  let mood = null, pick = 0;
+  // The quiz: the answers so far, the books in order, and which one is on show
+  let answers = {}, ranked = [], pick = 0;
 
   function show(html, focusSelector) {
     step.innerHTML = html;
@@ -1962,25 +1986,31 @@ function setupReads(currentDay, onChair = () => false) {
   }
   const choices = list => list.map((text, i) =>
     `<li><button class="reads__choice" type="button" data-i="${i}">${text}</button></li>`).join('');
+  // Three little dots: which question this is
+  const dots = n => `<p class="reads__dots" aria-label="question ${n} of 3">${
+    [1, 2, 3].map(i => `<span class="${i <= n ? 'is-on' : ''}"></span>`).join('')}</p>`;
+
+  const QUESTIONS = [
+    { key: 'mood',   text: 'How does tonight feel?',        options: MOODS.map(m => m.answer),   value: i => MOODS[i].mood },
+    { key: 'feel',   text: 'How do you like your stories?', options: FEELS.map(f => f.answer),   value: i => FEELS[i].feel },
+    { key: 'length', text: 'How long will you stay up?',    options: LENGTHS.map(l => l.answer), value: i => LENGTHS[i].length },
+  ];
 
   function intro() {
-    mood = null;
+    answers = {};
     show(`<h2 class="note__title" id="readsTitle" tabindex="-1">tonight’s read</h2>
-      <p class="note__text">Tell me two things and I’ll pull a book off the shelf for you.</p>
+      <p class="note__text">Tell me three things and I’ll pull a book off the shelf for you.</p>
       <button class="reads__ask" type="button" data-go="ask">ask the bookseller</button>`, '#readsTitle');
   }
-  function askMood() {
+  function ask(n) {                                   // n = 0, 1, 2
+    const q = QUESTIONS[n];
     show(`<h2 class="note__title" id="readsTitle">tonight’s read</h2>
-      <p class="reads__question" id="readsQ" tabindex="-1">How does tonight feel?</p>
-      <ul class="reads__choices" data-q="mood" aria-labelledby="readsQ">${choices(MOODS.map(m => m.answer))}</ul>`, '#readsQ');
-  }
-  function askLength() {
-    show(`<h2 class="note__title" id="readsTitle">tonight’s read</h2>
-      <p class="reads__question" id="readsQ" tabindex="-1">How long will you stay up?</p>
-      <ul class="reads__choices" data-q="length" aria-labelledby="readsQ">${choices(LENGTHS)}</ul>`, '#readsQ');
+      ${dots(n + 1)}
+      <p class="reads__question" id="readsQ" tabindex="-1">${q.text}</p>
+      <ul class="reads__choices" data-q="${n}" aria-labelledby="readsQ">${choices(q.options)}</ul>`, '#readsQ');
   }
   function result() {
-    const book = BOOKS[mood][pick];
+    const book = ranked[pick];
     show(`<p class="reads__label">the bookseller suggests</p>
       <h2 class="reads__book" id="readsTitle" tabindex="-1">${book.title}</h2>
       <p class="reads__author">${book.author}</p>
@@ -1996,11 +2026,19 @@ function setupReads(currentDay, onChair = () => false) {
     const button = e.target.closest('button');
     if (!button) return;
     const list = button.closest('.reads__choices');
-    if (list && list.dataset.q === 'mood') { mood = MOODS[+button.dataset.i].mood; askLength(); }
-    else if (list && list.dataset.q === 'length') { pick = +button.dataset.i; result(); }
-    else if (button.dataset.go === 'ask') askMood();
-    else if (button.dataset.go === 'another') { pick = (pick + 1) % 3; result(); }
-    else if (button.dataset.go === 'restart') askMood();
+    if (list) {
+      const n = +list.dataset.q;
+      answers[QUESTIONS[n].key] = QUESTIONS[n].value(+button.dataset.i);
+      if (n < 2) ask(n + 1);
+      else {
+        ranked = rankBooks(answers.mood, answers.feel, answers.length);
+        pick = 0;
+        result();
+      }
+    }
+    else if (button.dataset.go === 'ask') ask(0);
+    else if (button.dataset.go === 'another') { pick = (pick + 1) % ranked.length; result(); }
+    else if (button.dataset.go === 'restart') { answers = {}; ranked = []; pick = 0; ask(0); }
   });
 
   function open() {
@@ -2028,6 +2066,115 @@ function setupReads(currentDay, onChair = () => false) {
 }
 
 
+/* ---------- 10i. Passers-by in the snow (from day 5) ----------
+   Small dark silhouettes walking past outside, one at a time, behind the frosty glass.
+   Pure SVG. They live in #street (masked to the glass, under the steam), so the frame,
+   curtains and fog cover them. Paused while the tab is hidden; none with reduced motion. */
+
+const STREET = { feet: 63.5, from: 39, to: 62, height: 3.2 };   // % of the scene
+
+// viewBox width and height in "person heights" of 100 units (the umbrella pokes above: 112)
+const PASSERS_BY = [
+  { name: 'coat', w: 34, h: 100, svg: `
+    <circle cx="18" cy="8" r="6.5"/>
+    <path d="M12 14.5h12v5H12z"/><path d="M14 18l-6 14 3 1.2 6-13.5z"/>
+    <path d="M11 19q7-3 14 0l3 21 2 38q-12 3-24 0l3-38z"/>
+    <path d="M11 77h5l-1 23h-4zM19 77h5l1 23h-4z"/>` },
+  { name: 'umbrella', w: 50, h: 112, svg: `
+    <g class="umbrella">
+      <path d="M2 20Q25-2 48 20q-5.5-3-11 0-6-3-12 0-6-3-12 0-5.5-3-11 0z"/>
+      <path d="M24.4 3h1.2v32h-1.2z"/>
+    </g>
+    <circle cx="22" cy="29" r="6"/>
+    <path d="M15 36q7-3 14 0l2 22 1 30q-10 2.5-20 0l1-30z"/>
+    <path d="M27 38l-2-5 2-1.5 3 8z"/>
+    <path d="M15 87h5l-1 25h-4zM23 87h5l1 25h-4z"/>` },
+  { name: 'pair', w: 52, h: 100, svg: `
+    <circle cx="14" cy="8" r="6.5"/>
+    <path d="M7 19q7-3 14 0l3 21 2 38q-12 3-24 0l3-38z"/>
+    <path d="M7 77h5l-1 23H7zM15 77h5l1 23h-4z"/>
+    <circle cx="37" cy="8.5" r="6"/>
+    <path d="M30 18q7-3 14 0l2 34q-9 3-18 0z"/>
+    <path d="M31 51h5l-1 49h-4zM39 51h5l1 49h-4z"/>` },
+];
+
+function setupPassersBy(currentDay) {
+  if (currentDay < 5 || reduceMotion) return;
+  const street = document.getElementById('street');
+  placeInScene(street, WINDOW_GLASS);
+  street.hidden = false;
+
+  // From scene % to % of the glass box
+  const gx = x => (x - WINDOW_GLASS.x) / WINDOW_GLASS.w * 100;
+  const gh = h => h / WINDOW_GLASS.h * 100;
+  const random = (min, max) => min + Math.random() * (max - min);
+
+  let current = null;          // the one walking now
+  let waiting = false;         // the next one is due but someone is still walking
+  let timer = null, timerStart = 0, timerLeft = 0;
+
+  function walk() {
+    const who = PASSERS_BY[Math.floor(Math.random() * PASSERS_BY.length)];
+    const leftward = Math.random() < 0.5;
+    const size = random(0.9, 1.1);                         // ±10% each
+
+    const lane = document.createElement('div');
+    lane.className = 'passerby__lane';
+    lane.style.left = gx(STREET.from) + '%';
+    lane.style.width = (gx(STREET.to) - gx(STREET.from)) + '%';
+
+    const person = document.createElement('div');
+    person.className = 'passerby' + (leftward ? ' is-leftward' : '');
+    person.style.bottom = (100 - gh(STREET.feet - WINDOW_GLASS.y)) + '%';
+    person.style.height = (gh(STREET.height) * size * who.h / 100) + '%';
+    person.style.aspectRatio = `${who.w} / ${who.h}`;
+    person.innerHTML = `<svg viewBox="0 0 ${who.w} ${who.h}" aria-hidden="true">${who.svg}</svg>`;
+    lane.append(person);
+    street.append(lane);
+
+    // Across the window at an easy pace, fading in and out at the ends
+    const [from, to] = leftward ? ['100%', '0%'] : ['0%', '100%'];
+    const animation = lane.animate([
+      { transform: `translateX(${from})`, opacity: 0 },
+      { opacity: 1, offset: 0.12 },
+      { opacity: 1, offset: 0.88 },
+      { transform: `translateX(${to})`, opacity: 0 },
+    ], { duration: random(14000, 18000), easing: 'linear' });
+    current = lane;
+    animation.onfinish = () => {
+      lane.remove();
+      current = null;
+      if (waiting) { waiting = false; next(); }
+    };
+  }
+
+  // A new one every 12–18s, but only once the street is empty again
+  function arm(ms) {
+    timerStart = performance.now();
+    timerLeft = ms;
+    timer = setTimeout(() => { timer = null; current ? (waiting = true) : next(); }, ms);
+  }
+  function next() { walk(); arm(random(12000, 18000)); }
+  arm(5000);                                                // the first one, ~5s after load
+
+  // Hidden tab: everything stops where it is, and picks up again when you're back
+  document.addEventListener('visibilitychange', () => {
+    const animations = street.getAnimations({ subtree: true });
+    if (document.hidden) {
+      animations.forEach(a => a.pause());
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+        timerLeft -= performance.now() - timerStart;
+      } else timerLeft = -1;
+    } else {
+      animations.forEach(a => a.play());
+      if (timerLeft >= 0 && !timer && !waiting) arm(Math.max(0, timerLeft));
+    }
+  });
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -2048,6 +2195,7 @@ setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (d
 const onChair = setupArmchair(currentDay);   // the upholsterer's velvet swatches (day 4+)
 setupWish(currentDay);             // a paper plane to send a wish over Paris (day 4+)
 setupReads(currentDay, onChair);   // tonight's read: the book stack's quiz (day 5+)
+setupPassersBy(currentDay);        // people walking past in the snow (day 5+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);
