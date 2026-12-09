@@ -180,6 +180,14 @@
   </aside>
   <p class="visually-hidden" id="wishStatus" role="status"></p>
 
+  <!-- ============ TONIGHT'S READ (day 5+) ============
+       Opened from the stack of books by the armchair. The steps are filled in by script.js.
+       Nothing is saved or sent. -->
+  <aside class="note reads" id="readsCard" role="dialog" aria-labelledby="readsTitle" tabindex="-1" hidden>
+    <button class="note__close reads__close" id="readsClose" type="button" aria-label="Close">✕</button>
+    <div class="reads__step" id="readsStep"></div>
+  </aside>
+
   <!-- ============ THE UPHOLSTERER'S SWATCHES (day 4+) ============ -->
   <aside class="note fabric" id="fabric" role="group" aria-labelledby="fabricTitle" tabindex="-1" hidden>
     <button class="note__close" id="fabricClose" type="button" aria-label="Put the swatches away">close</button>

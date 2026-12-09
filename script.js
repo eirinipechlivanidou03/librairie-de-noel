@@ -53,7 +53,7 @@ const LAYERS = {
   corner:      { x: 24.689, y: 57.789, w: 67.857, h: 42.211, v: 10, alt: 'A reading corner: a green velvet armchair on a faded purple rug, a pile of books, and a lit lamp on a small round table.',
                   glow: { x: 81.4, y: 62, size: 11 } },
   // The side table again, cut out whole (all its legs and the book shelf underneath), over the corner
-  'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 10, alt: '' },
+  'side-table': { x: 75.311, y: 75.243, w: 11.297, h: 24.131, v: 14, alt: '' },
   // The candle blown out: hidden until someone blows (see 10c)
   'candle-off': { x: 81.366, y: 68.150, w: 3.727,  h: 8.206,  v: 10, alt: '' },
   // The armchair in four other velvets, laid exactly over the green one, hidden until chosen (see 10f)
@@ -92,9 +92,9 @@ const DAYS = [
     also: ['candle-off', 'armchair-bordeaux', 'armchair-midnight', 'armchair-mustard', 'armchair-plum'],
     title: 'A candle to wish on',
     text: 'Blow out the candle and make a wish. Then fold it into the paper plane on the windowsill and send it off over Paris. Oh, and the upholsterer left a few velvet swatches tucked in the armchair.' },
-  { day: 5,  layer: null, interaction: 'cocoa',
-    title: 'Hot chocolate',
-    text: 'Thick, dark and still steaming, right next to the armchair. Hold your hand over the cup and watch the steam rise. Careful, it’s hot.' },
+  { day: 5,  layer: null, interaction: 'tonights-read',
+    title: 'Tonight’s read',
+    text: 'The stack of books by the armchair always knows what you should read tonight. Just ask it.' },
   { day: 6,  layer: 'cat',
     title: 'The shop cat',
     text: 'He came in from the snow, chose the warmest cushion on the windowsill and fell asleep. It looks like he is staying.' },
@@ -535,6 +535,11 @@ function airSound({ duration, from, to, peak, attack }) {
 const puffSound = () => airSound({ duration: 0.32, from: 900, to: 420, peak: 0.09, attack: 0.03 });
 // A paper plane taking off: a slow rising swish
 const whooshSound = () => airSound({ duration: 0.9, from: 380, to: 1500, peak: 0.05, attack: 0.25 });
+// A page turning: a quick papery flick, then the page settling
+function pageSound() {
+  airSound({ duration: 0.22, from: 3200, to: 1400, peak: 0.05, attack: 0.02 });
+  setTimeout(() => airSound({ duration: 0.3, from: 1600, to: 700, peak: 0.03, attack: 0.04 }), 140);
+}
 
 
 /* ---------- 9. Panorama on phones ----------
@@ -1658,7 +1663,8 @@ function setupArmchair(currentDay) {
   pics[0].decode().then(() => {
     onChair = pixelReader(pics[0], 0, CHAIR_ALPHA);
   }).catch(() => { /* no clicks on the picture: the hidden button still works */ });
-  const free = target => !target.closest('button, a, .fog, .note');
+  // (the book stack's button overlaps the chair's left edge: the chair's pixels win there)
+  const free = target => !target.closest('button:not(.reads-spot), a, .fog, .note');
   inner.addEventListener('click', e => {
     if (!free(e.target) || !onChair(e.clientX, e.clientY)) return;
     card.hidden ? open({ x: e.clientX, y: e.clientY }) : close(false);
@@ -1684,6 +1690,7 @@ function setupArmchair(currentDay) {
     card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
   }
   window.addEventListener('resize', () => { if (!card.hidden) place(); });
+  return (x, y) => onChair(x, y);                      // "is this point on the chair?" (for the book stack)
 }
 
 
@@ -1695,7 +1702,7 @@ function setupArmchair(currentDay) {
    adds a star, for this visit only. The wish is never sent or saved anywhere.
    After the candle is blown out, the plane glows softly to invite a click. */
 
-const PLANE = { x: 56, y: 67.5, w: 3.2 };             // on the windowsill (% of the scene)
+const PLANE = { x: 47, y: 67.5, w: 3.2 };             // on the windowsill (% of the scene)
 const WINDOW_MIDDLE = { x: 50, y: 45 };                 // where it goes through the glass
 // The folded plane, nose to the left: top wing, the fold underneath, the near wing's shade
 const PLANE_SVG = `<svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
@@ -1875,6 +1882,152 @@ function setupWish(currentDay) {
 }
 
 
+/* ---------- 10h. Tonight's read (from day 5) ----------
+   The stack of books on the floor, left of the armchair, is an invisible button.
+   It opens a little card: two questions (the mood, and how long you'll stay up),
+   and the bookseller pulls a book off the shelf for you. "another pick" gives the
+   next book of the same mood. Nothing is saved or sent anywhere. */
+
+const BOOK_STACK = { x: 53.22, y: 76.50, w: 5.40, h: 13.07 };   // % of the scene
+
+const MOODS = [
+  { mood: 'cozy',     answer: 'wrapped in a blanket' },
+  { mood: 'dark',     answer: 'a candle and a mystery' },
+  { mood: 'romance',  answer: 'a little heart flutter' },
+  { mood: 'magical',  answer: 'snow and a bit of magic' },
+];
+const LENGTHS = ['just a chapter or two', 'until the candle burns down', 'who needs sleep?'];
+
+// mood → [book 1, book 2, book 3] (book n = the n-th answer to "How long will you stay up?")
+const BOOKS = {
+  cozy: [
+    { title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', note: 'short enough to finish before your tea goes cold.' },
+    { title: 'The Little Paris Bookshop', author: 'Nina George', note: 'for anyone who believes a book can mend a heart.' },
+    { title: 'The Bookshop on the Corner', author: 'Jenny Colgan', note: 'a whole shop of second chances, best read under a blanket.' },
+  ],
+  dark: [
+    { title: 'The Guest', author: 'Emma Cline', note: 'keep the lamp on; trust no one at the party.' },
+    { title: 'The Silent Patient', author: 'Alex Michaelides', note: 'you’ll want to read the last page twice.' },
+    { title: 'The Therapy', author: 'Sebastian Fitzek', note: 'start it early. you won’t stop where you planned.' },
+  ],
+  romance: [
+    { title: 'In a Holidaze', author: 'Christina Lauren', note: 'a snowed-in cabin and a second chance at Christmas.' },
+    { title: 'The Holiday Swap', author: 'Maggie Knox', note: 'two sisters, two lives, one very merry mix-up.' },
+    { title: 'One Day in December', author: 'Josie Silver', note: 'best read by candlelight with a warm mug in hand.' },
+  ],
+  magical: [
+    { title: 'The Snow Child', author: 'Eowyn Ivey', note: 'quiet as falling snow, and just as hard to forget.' },
+    { title: 'The Night Circus', author: 'Erin Morgenstern', note: 'open it after dark, when the shop lights go low.' },
+    { title: 'The Bear and the Nightingale', author: 'Katherine Arden', note: 'a winter tale for the longest night of the year.' },
+  ],
+};
+
+function setupReads(currentDay, onChair = () => false) {
+  if (currentDay < 5) return;
+  const inner = document.querySelector('.scene__inner');
+  const card = document.getElementById('readsCard');
+  const step = document.getElementById('readsStep');
+
+  // The invisible button over the stack (its glow is drawn by style.css on hover / focus)
+  const spot = document.createElement('button');
+  spot.type = 'button';
+  spot.className = 'reads-spot';
+  spot.setAttribute('aria-label', 'Ask the bookseller what to read tonight');
+  spot.setAttribute('aria-expanded', 'false');
+  placeInScene(spot, BOOK_STACK);
+  document.getElementById('bookmarks').before(spot);
+
+  // Day 5 only: a little handwritten hint by the stack, until the first click
+  let hint = null;
+  if (currentDay === 5) {
+    hint = document.createElement('p');
+    hint.className = 'reads-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.textContent = 'can’t choose tonight’s read?';
+    placeInScene(hint, { x: BOOK_STACK.x + BOOK_STACK.w / 2, y: BOOK_STACK.y - 1 });
+    spot.after(hint);
+  }
+
+  // The quiz: where we are, and what was chosen
+  let mood = null, pick = 0;
+
+  function show(html, focusSelector) {
+    step.innerHTML = html;
+    if (!reduceMotion) {
+      step.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
+    const target = step.querySelector(focusSelector);
+    if (target && !card.hidden) target.focus({ preventScroll: true });
+  }
+  const choices = list => list.map((text, i) =>
+    `<li><button class="reads__choice" type="button" data-i="${i}">${text}</button></li>`).join('');
+
+  function intro() {
+    mood = null;
+    show(`<h2 class="note__title" id="readsTitle" tabindex="-1">tonight’s read</h2>
+      <p class="note__text">Tell me two things and I’ll pull a book off the shelf for you.</p>
+      <button class="reads__ask" type="button" data-go="ask">ask the bookseller</button>`, '#readsTitle');
+  }
+  function askMood() {
+    show(`<h2 class="note__title" id="readsTitle">tonight’s read</h2>
+      <p class="reads__question" id="readsQ" tabindex="-1">How does tonight feel?</p>
+      <ul class="reads__choices" data-q="mood" aria-labelledby="readsQ">${choices(MOODS.map(m => m.answer))}</ul>`, '#readsQ');
+  }
+  function askLength() {
+    show(`<h2 class="note__title" id="readsTitle">tonight’s read</h2>
+      <p class="reads__question" id="readsQ" tabindex="-1">How long will you stay up?</p>
+      <ul class="reads__choices" data-q="length" aria-labelledby="readsQ">${choices(LENGTHS)}</ul>`, '#readsQ');
+  }
+  function result() {
+    const book = BOOKS[mood][pick];
+    show(`<p class="reads__label">the bookseller suggests</p>
+      <h2 class="reads__book" id="readsTitle" tabindex="-1">${book.title}</h2>
+      <p class="reads__author">${book.author}</p>
+      <p class="reads__note">${book.note}</p>
+      <p class="reads__more">
+        <button class="reads__link" type="button" data-go="another">another pick</button>
+        <button class="reads__link" type="button" data-go="restart">start over</button>
+      </p>`, '#readsTitle');
+    pageSound();
+  }
+
+  step.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const list = button.closest('.reads__choices');
+    if (list && list.dataset.q === 'mood') { mood = MOODS[+button.dataset.i].mood; askLength(); }
+    else if (list && list.dataset.q === 'length') { pick = +button.dataset.i; result(); }
+    else if (button.dataset.go === 'ask') askMood();
+    else if (button.dataset.go === 'another') { pick = (pick + 1) % 3; result(); }
+    else if (button.dataset.go === 'restart') askMood();
+  });
+
+  function open() {
+    if (hint) { hint.remove(); hint = null; }          // found: the hint has done its job
+    card.hidden = false;
+    spot.setAttribute('aria-expanded', 'true');
+    if (!step.firstChild) intro();                     // the first time: the intro (it takes the focus)
+    else step.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });   // back where you left off
+  }
+  function close() {
+    if (card.hidden) return;
+    card.hidden = true;
+    spot.setAttribute('aria-expanded', 'false');
+    spot.focus({ preventScroll: true });
+  }
+  // Its box overlaps the armchair's left edge: there, the chair takes the click (see 10f)
+  spot.addEventListener('click', e => {
+    if (e.detail && onChair(e.clientX, e.clientY)) return;
+    card.hidden ? open() : close();
+  });
+  spot.addEventListener('pointermove', e => spot.classList.toggle('is-on-chair', onChair(e.clientX, e.clientY)));
+  spot.addEventListener('pointerleave', () => spot.classList.remove('is-on-chair'));
+  document.getElementById('readsClose').addEventListener('click', close);
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -1892,8 +2045,9 @@ setupFog(currentDay, isPreview);   // every day: write on the steamy window
 setupTable(currentDay);            // the candle (day 4+) and the cup (day 5+)
 setupBookmarks(currentDay);        // four hidden bookmarks (day 2+)
 setupFairyLights(currentDay);      // touch a bulb to switch the fairy lights (day 3+)
-setupArmchair(currentDay);         // the upholsterer's velvet swatches (day 4+)
+const onChair = setupArmchair(currentDay);   // the upholsterer's velvet swatches (day 4+)
 setupWish(currentDay);             // a paper plane to send a wish over Paris (day 4+)
+setupReads(currentDay, onChair);   // tonight's read: the book stack's quiz (day 5+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);
