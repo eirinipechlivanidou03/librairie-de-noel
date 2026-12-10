@@ -2633,17 +2633,20 @@ function setupRecordPlayer(currentDay) {
 
 
 /* ---------- 10l. The poinsettias (from day 7) ----------
-   Two étoiles de Noël on the windowsill, in front of the cat. Hover one: its leaves
-   rustle. Click one: a red bract comes loose, swirls down to the sill, rests and
-   fades. The first time (once per visit), a slip says what the French call them. */
+   Two étoiles de Noël on the windowsill, in front of the cat. Hover one: just the
+   pointer. Click one: it sways once, slowly, and a red bract comes loose, swirls
+   down to the sill, rests and fades. The first time (once per visit), a slip says what the French call them. */
 
 const PLANT_ALPHA = 0.3;
 const SILL_Y = 68.8;                                      // where a falling leaf lands (% of the scene)
 const STAR_SLIP_KEY = 'librairie-de-noel:star-slip';
-// One bract: a pointed red leaf with a darker vein
-const BRACT_SVG = `<svg viewBox="0 0 12 20" aria-hidden="true" focusable="false">
-  <path class="bract__leaf" d="M6 .8C9.8 4.6 10.6 10.4 6 19.2 1.4 10.4 2.2 4.6 6 .8z"/>
-  <path class="bract__vein" d="M6 3.4v14M6 8.2l2.1-1.7M6 8.2L3.9 6.5M6 12.4l2.3-1.7M6 12.4l-2.3-1.7"/>
+// One bract: an elongated, pointed red oval, a little darker at its base,
+// with a central vein and four faint pairs of side veins
+const BRACT_SVG = `<svg viewBox="0 0 10 22" aria-hidden="true" focusable="false">
+  <path class="bract__leaf" d="M5 .6C8.4 5 9 11.5 5 21.4 1 11.5 1.6 5 5 .6z"/>
+  <path class="bract__base" d="M5 21.4C2.8 17.4 2.4 14.6 2.6 13.4Q5 14.8 7.4 13.4C7.6 14.6 7.2 17.4 5 21.4z"/>
+  <path class="bract__vein" d="M5 3v17.6"/>
+  <path class="bract__side" d="M5 7.2l2-1.6M5 7.2l-2-1.6M5 10.6l2.5-1.8M5 10.6l-2.5-1.8M5 14l2.4-1.6M5 14l-2.4-1.6M5 17.2l1.8-1.2M5 17.2l-1.8-1.2"/>
 </svg>`;
 let onPlant = () => false;                                // the cat asks this: the plants stand in front of her
 
@@ -2675,17 +2678,8 @@ function setupPoinsettias(currentDay) {
   const at = e => e.target.closest('button, a, .note') ? undefined : plants.find(p => p.hit(e.clientX, e.clientY));
   onPlant = (x, y) => plants.some(p => p.hit(x, y));
 
-  // Hover: a gentle rustle around the bottom of the pot (two soft swings)
-  let hovered;
-  inner.addEventListener('pointermove', e => {
-    const p = at(e);
-    inner.classList.toggle('is-over-plant', !!p);
-    if (p && p !== hovered && !reduceMotion) {
-      p.img.animate([{ rotate: '0deg' }, { rotate: '0.8deg' }, { rotate: '-0.8deg' }, { rotate: '0deg' }],
-        { duration: 700, easing: 'ease-out' });
-    }
-    hovered = p;
-  });
+  // Hover: only the pointer cursor
+  inner.addEventListener('pointermove', e => inner.classList.toggle('is-over-plant', !!at(e)));
   inner.addEventListener('pointerdown', e => { if (at(e)) e.stopPropagation(); }, true);
   inner.addEventListener('click', e => {
     const p = at(e);
@@ -2703,8 +2697,14 @@ function setupPoinsettias(currentDay) {
     inner.append(button);
   });
 
+  // Click: one slow, gentle sway around the bottom of the pot, and a leaf shakes loose
+  // as it reaches the far side
   function touch(p) {
-    dropLeaf(p);
+    if (reduceMotion) dropLeaf(p);
+    else {
+      p.img.animate([{ rotate: '0deg' }, { rotate: '0.4deg' }, { rotate: '0deg' }], { duration: 1600, easing: 'ease-in-out' });
+      setTimeout(() => dropLeaf(p), 800);
+    }
     let seen = false;
     try { seen = sessionStorage.getItem(STAR_SLIP_KEY) === '1'; sessionStorage.setItem(STAR_SLIP_KEY, '1'); } catch { /* fine */ }
     if (!seen && slip.hidden) openSlip(p);

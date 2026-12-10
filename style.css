@@ -1144,7 +1144,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* ---------- The poinsettias (from day 7) ---------- */
 
-/* They rustle around the bottom of the pot */
+/* A click sways them around the bottom of the pot */
 #layer-poinsettia-left,
 #layer-poinsettia-right { transform-origin: 50% 100%; }
 /* A red bract that came loose (placed and dropped by script.js) */
@@ -1155,12 +1155,15 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .bract svg { display: block; width: 100%; }
 .bract__leaf { fill: var(--bract); }
-.bract__vein {
+.bract__base { fill: var(--bract-vein); opacity: 0.35; }    /* a little darker at the base */
+.bract__vein,
+.bract__side {
   fill: none;
   stroke: var(--bract-vein);
-  stroke-width: 0.8;
+  stroke-width: 0.7;
   stroke-linecap: round;
 }
+.bract__side { stroke-width: 0.45; opacity: 0.55; }     /* the faint side veins */
 
 /* The dream bubble (2nd pet): paper-coloured circles and a little cloud with an ink sketch */
 .cat-dream {
