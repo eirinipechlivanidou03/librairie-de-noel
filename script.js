@@ -974,7 +974,7 @@ function setupFog(currentDay, isPreview) {
      writing) centred on night plum, the shop name and the date under it.
      Every image is from this site, so the canvas can be exported. */
   const maskImg = new Image();                        // alpha PNG: opaque only on the glass
-  maskImg.src = 'assets/window-mask.png';
+  maskImg.src = 'assets/window-mask.png?v=17';
   // Today's real date (a ?day= preview shows the date of the day you're previewing)
   const date = isPreview ? dateOfDay(currentDay) : new Date();
   const dateText = formatShortDate(date);                                         // "5 December"

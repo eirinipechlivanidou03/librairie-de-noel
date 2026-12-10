@@ -155,7 +155,7 @@
        Always on screen (not a modal). role="note" + a label tells screen readers what it is.
        tabindex="-1" lets script.js send keyboard focus here when it unfolds. -->
   <aside class="note" id="note" role="note" aria-labelledby="noteTitle" tabindex="-1">
-    <button class="note__close" id="noteClose" type="button" aria-label="Fold today’s note away">close</button>
+    <button class="note__close" id="noteClose" type="button" aria-label="Close">✕</button>
     <p class="note__date" id="noteDate"></p>
     <h2 class="note__title" id="noteTitle"></h2>
     <p class="note__text" id="noteText"></p>
@@ -166,7 +166,7 @@
   <!-- ============ A HIDDEN BOOKMARK'S NOTE ============
        Same paper as today's note, opened from a book on the shelves. -->
   <aside class="note bookmark-note" id="bookmarkNote" role="note" aria-labelledby="bookmarkTitle" tabindex="-1" hidden>
-    <button class="note__close" id="bookmarkClose" type="button" aria-label="Put the bookmark back">close</button>
+    <button class="note__close" id="bookmarkClose" type="button" aria-label="Close">✕</button>
     <p class="note__date">tucked between the pages</p>
     <h2 class="note__title" id="bookmarkTitle"></h2>
     <p class="note__text" id="bookmarkText"></p>
@@ -176,7 +176,7 @@
   <!-- ============ A WISH FOR PARIS (day 4+) ============
        Opened from the paper plane on the windowsill. The wish is never sent or saved. -->
   <aside class="note wish-card" id="wishCard" role="group" aria-labelledby="wishTitle" tabindex="-1" hidden>
-    <button class="note__close" id="wishClose" type="button" aria-label="Put the paper back">close</button>
+    <button class="note__close" id="wishClose" type="button" aria-label="Close">✕</button>
     <h2 class="note__title" id="wishTitle">a wish for Paris</h2>
     <label class="visually-hidden" for="wishText">Your wish (it stays here: it is never sent or saved)</label>
     <textarea class="wish-card__text" id="wishText" maxlength="120" rows="3" placeholder="I wish…" spellcheck="false"></textarea>
@@ -187,7 +187,7 @@
   <!-- ============ THE SHOP CAT (day 6+) ============
        A slip from the bookseller, after the third pet. Placed by script.js. -->
   <aside class="note cat-slip" id="catSlip" role="group" aria-label="A note about the shop cat" hidden>
-    <button class="note__close" id="catSlipClose" type="button" aria-label="Put the note away">close</button>
+    <button class="note__close" id="catSlipClose" type="button" aria-label="Close">✕</button>
     <p class="note__text">Her name is Madeleine. She has read none of the books and judges all of them.</p>
   </aside>
 
@@ -195,13 +195,13 @@
        Opened from the stack of books by the armchair. The steps are filled in by script.js.
        Nothing is saved or sent. -->
   <aside class="note reads" id="readsCard" role="dialog" aria-labelledby="readsTitle" tabindex="-1" hidden>
-    <button class="note__close reads__close" id="readsClose" type="button" aria-label="Close">✕</button>
+    <button class="note__close" id="readsClose" type="button" aria-label="Close">✕</button>
     <div class="reads__step" id="readsStep"></div>
   </aside>
 
   <!-- ============ THE UPHOLSTERER'S SWATCHES (day 4+) ============ -->
   <aside class="note fabric" id="fabric" role="group" aria-labelledby="fabricTitle" tabindex="-1" hidden>
-    <button class="note__close" id="fabricClose" type="button" aria-label="Put the swatches away">close</button>
+    <button class="note__close" id="fabricClose" type="button" aria-label="Close">✕</button>
     <h2 class="note__title" id="fabricTitle">the upholsterer’s swatches</h2>
     <div class="swatches" id="swatches"></div>
     <p class="fabric__name" id="fabricName" aria-live="polite">emerald velvet</p>

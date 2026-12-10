@@ -190,8 +190,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   position: absolute;
   display: block;
   pointer-events: none;
-  -webkit-mask-image: url("assets/window-mask.png");
-  mask-image: url("assets/window-mask.png");
+  -webkit-mask-image: url("assets/window-mask.png?v=17");
+  mask-image: url("assets/window-mask.png?v=17");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -205,8 +205,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .fog {
   position: absolute;
   display: block;
-  -webkit-mask-image: url("assets/window-mask.png");
-  mask-image: url("assets/window-mask.png");
+  -webkit-mask-image: url("assets/window-mask.png?v=17");
+  mask-image: url("assets/window-mask.png?v=17");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -222,8 +222,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .sky {
   position: absolute;
   pointer-events: none;
-  -webkit-mask-image: url("assets/window-mask.png");
-  mask-image: url("assets/window-mask.png");
+  -webkit-mask-image: url("assets/window-mask.png?v=17");
+  mask-image: url("assets/window-mask.png?v=17");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -238,8 +238,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .street {
   position: absolute;
   pointer-events: none;
-  -webkit-mask-image: url("assets/window-mask.png");
-  mask-image: url("assets/window-mask.png");
+  -webkit-mask-image: url("assets/window-mask.png?v=17");
+  mask-image: url("assets/window-mask.png?v=17");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
@@ -520,8 +520,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   transition: opacity 0.6s var(--ease);
   /* layer 1 = solid "everything" (any opaque colour), layer 2 = the glass.
      "exclude" (WebKit: "xor") keeps only where exactly one layer is opaque. */
-  -webkit-mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png");
-  mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png");
+  -webkit-mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png?v=17");
+  mask-image: linear-gradient(var(--plum), var(--plum)), url("assets/window-mask.png?v=17");
   -webkit-mask-size: 100% 100%, 23.29% 61.89%;
   mask-size: 100% 100%, 23.29% 61.89%;        /* the window glass box from layers.json */
   -webkit-mask-position: 0 0, 50.61% 19.16%;
@@ -836,8 +836,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .note.wish-card.is-folding { pointer-events: none; }
 .note.cat-slip { width: 260px; rotate: 1.5deg; }
-.note.cat-slip .note__text { margin-top: 0; padding-right: 44px; }   /* room for "close" */
-/* Room for "close" (top right) next to the handwritten title */
+.note.cat-slip .note__text { margin-top: 0; padding-right: 44px; }   /* room for the ✕ */
+/* Room for the ✕ (top right) next to the handwritten title */
 .note.wish-card .note__title,
 .note.fabric .note__title { padding-right: 44px; }
 .wish-card__text {
@@ -930,7 +930,6 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   rotate: -1deg;
   animation: fade-in 0.35s var(--ease) backwards;
 }
-.reads__close { font-style: normal; font-size: 1.125rem; }
 .reads__step [tabindex="-1"]:focus { outline: none; }
 .reads .note__title { padding-right: 44px; }
 
@@ -1486,6 +1485,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .note__psst[hidden] { display: none; }
 
 /* "close": a plain text button, underlined on hover, 44px tall for fingers */
+/* The ✕ that closes every card (the same one everywhere, top-right) */
 .note__close {
   position: absolute;
   top: 6px;
@@ -1496,8 +1496,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   border: 0;
   background: none;
   font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1rem;
+  font-style: normal;
+  font-size: 1.125rem;
   color: var(--ink-70);
   cursor: pointer;
   text-decoration: underline transparent;
