@@ -64,7 +64,7 @@ const LAYERS = {
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
-  cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 15, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
+  cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 16, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
   poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
 };
@@ -529,39 +529,6 @@ function airSound({ duration, from, to, peak, attack }) {
   noise.connect(filter).connect(gain).connect(out);
   noise.start(t);
   noise.stop(t + duration);
-}
-
-// Petting the cat: a low, soft purr (~1.5s): filtered rumble, pulsing ~24 times a second
-function purrSound() {
-  const out = soundOut();
-  if (!out) return;
-  const ctx = sound.ctx;
-  const t = ctx.currentTime, duration = 1.5;
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 150;
-  const pulse = ctx.createGain();                     // the purr's rhythm
-  pulse.gain.value = 0.5;
-  const lfo = ctx.createOscillator();
-  lfo.frequency.value = 24;
-  const depth = ctx.createGain();
-  depth.gain.value = 0.5;
-  lfo.connect(depth).connect(pulse.gain);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.22, t + 0.25);
-  gain.gain.setValueAtTime(0.22, t + duration - 0.5);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-  noise.connect(filter).connect(pulse).connect(gain).connect(out);
-  noise.start(t);
-  noise.stop(t + duration);
-  lfo.start(t);
-  lfo.stop(t + duration);
 }
 
 // Blowing out the candle: a short, soft breath
@@ -2174,12 +2141,20 @@ function setupStreetLife(currentDay) {
 
 
 /* ---------- 10j. The shop cat (from day 6) ----------
-   Madeleine sleeps on the windowsill and breathes slowly (style.css). Click her
-   (her own pixels, alpha > 0.3): a soft purr and a few sleepy "z"s float up.
-   Every third pet, a slip of paper by the bookseller tells you who she is. */
+   Madeleine sleeps on the windowsill. Her picture, her tail and one ear sit in one
+   box (.cat-rig) that breathes slowly (style.css), so all three move together.
+   Now and then her tail flicks or her ear twitches. Click her (her own pixels,
+   alpha > 0.3): a meow, a twitch and a flick, and a few sleepy z's float up.
+   Every third pet, a slip from the bookseller tells you who she is. */
 
 const CAT_ALPHA = 0.3;
 const CAT_HEAD = { x: 47.5, y: 65 };                      // where the z's start (% of the scene)
+// The moving parts, in % of the scene, and the point each one turns around (% of itself)
+const CAT_PARTS = {
+  'cat-tail': { x: 50.349, y: 66.759, w: 2.950, h: 2.364, origin: '90.8% 35.3%', v: 16 },   // the base of the tail
+  'cat-ear':  { x: 49.068, y: 64.743, w: 0.815, h: 1.599, origin: '52.4% 82.6%', v: 16 },   // the base of the ear
+};
+const Z_SIZES = [11, 14, 18];                             // px when the scene is 1611px wide (a 1440×900 screen)
 
 function setupCat(currentDay) {
   if (currentDay < 6) return;
@@ -2187,7 +2162,80 @@ function setupCat(currentDay) {
   const img = document.getElementById('layer-cat');
   const slip = document.getElementById('catSlip');
   if (!img) return;
-  img.classList.add('cat-breathing');
+
+  // The rig: a box exactly where the cat picture was; the picture fills it, the parts sit inside
+  const box = LAYERS.cat;
+  const rig = document.createElement('div');
+  rig.className = 'cat-rig';
+  placeInScene(rig, box);
+  if (img.classList.contains('is-new')) { img.classList.remove('is-new'); rig.classList.add('is-new'); }
+  img.replaceWith(rig);
+  img.classList.add('cat-rig__cat');
+  img.removeAttribute('style');
+  rig.append(img);
+  const part = name => {
+    const p = CAT_PARTS[name];
+    const el = document.createElement('img');
+    el.className = 'cat-rig__part';
+    el.id = `layer-${name}`;
+    el.src = `assets/objects/${name}.webp?v=${p.v}`;
+    el.alt = '';
+    el.decoding = 'async';
+    el.style.left = `${(p.x - box.x) / box.w * 100}%`;
+    el.style.top = `${(p.y - box.y) / box.h * 100}%`;
+    el.style.width = `${p.w / box.w * 100}%`;
+    el.style.height = `${p.h / box.h * 100}%`;
+    el.style.transformOrigin = p.origin;
+    rig.append(el);
+    return el;
+  };
+  const tail = part('cat-tail');
+  const ear = part('cat-ear');
+
+  // Tail: a slow, lazy flick (the tip lifts), sometimes a smaller one after it.
+  // Ear: a quick twitch, sometimes two. Never both at the very same moment.
+  let tailBusyUntil = 0, earBusyUntil = 0;
+  function flick(twice = Math.random() < 1 / 3) {
+    const frames = deg => [{ rotate: '0deg' }, { rotate: `${deg}deg` }, { rotate: '0deg' }];
+    const first = tail.animate(frames(4), { duration: 1400, easing: 'ease-in-out' });
+    let ends = 1400;
+    if (twice) {
+      first.onfinish = () => tail.animate(frames(2), { duration: 1000, easing: 'ease-in-out' });
+      ends += 1000;
+    }
+    tailBusyUntil = performance.now() + ends;
+  }
+  function twitch(twice = Math.random() < 1 / 3) {
+    const once = { duration: 370, easing: 'ease-out' };
+    const frames = [{ rotate: '0deg' }, { rotate: '-10deg', offset: 120 / 370 }, { rotate: '0deg' }];
+    const first = ear.animate(frames, once);
+    if (twice) first.onfinish = () => ear.animate(frames, once);
+    earBusyUntil = performance.now() + (twice ? 740 : 370);
+  }
+  const random = (min, max) => min + Math.random() * (max - min);
+  // Each waits its turn: if the other one is moving, it goes a moment after it ends
+  function every(min, max, run, otherBusyUntil) {
+    setTimeout(function tryNow() {
+      const wait = otherBusyUntil() - performance.now();
+      if (wait > 0) return setTimeout(tryNow, wait + 300);
+      if (!document.hidden) run();
+      every(min, max, run, otherBusyUntil);
+    }, random(min, max));
+  }
+  if (!reduceMotion) {
+    every(6000, 12000, () => flick(), () => earBusyUntil);
+    every(8000, 15000, () => twitch(), () => tailBusyUntil);
+  }
+
+  // Her meow (one at a time: a click while she's meowing is just a pet)
+  const meow = new Audio('assets/meow.mp3');
+  meow.preload = 'auto';
+  meow.volume = 0.5;
+  function meowOnce() {
+    if (!sound.on || !meow.paused) return;
+    meow.currentTime = 0;
+    meow.play().catch(() => {});
+  }
 
   let onCat = () => false;
   img.decode().then(() => { onCat = pixelReader(img, 0, CAT_ALPHA); }).catch(() => {});
@@ -2205,35 +2253,39 @@ function setupCat(currentDay) {
 
   let pets = 0;
   function pet() {
-    purrSound();
+    meowOnce();
+    if (!reduceMotion) { twitch(false); flick(false); }
     sleepyZs();
     pets++;
     if (pets % 3 === 0) openSlip();
   }
 
+  // Three z's, small to larger, drifting up and a little right from her head
   function sleepyZs() {
-    const count = 2 + Math.floor(Math.random() * 2);   // 2 or 3
-    for (let i = 0; i < count; i++) {
+    const scale = inner.getBoundingClientRect().width / 1611;
+    Z_SIZES.forEach((size, i) => {
       const z = document.createElement('span');
       z.className = 'cat-z';
       z.setAttribute('aria-hidden', 'true');
       z.textContent = 'z';
-      z.style.fontSize = `${0.75 + i * 0.15}rem`;
+      z.style.fontSize = `${size * scale}px`;
       placeInScene(z, CAT_HEAD);
       inner.append(z);
-      const drift = 8 + i * 7;
+      const up = (26 + i * 12) * scale, right = (6 + i * 7) * scale;
       const frames = reduceMotion
         ? [{ opacity: 0 }, { opacity: 0.6 }, { opacity: 0 }]
         : [{ opacity: 0, transform: 'translate(0, 0)' },
            { opacity: 0.6, offset: 0.3 },
-           { opacity: 0, transform: `translate(${drift}px, ${-34 - i * 10}px)` }];
-      z.animate(frames, { duration: 1700, delay: i * 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
+           { opacity: 0, transform: `translate(${right}px, ${-up}px)` }];
+      z.animate(frames, { duration: 1800, delay: i * 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
         .onfinish = () => z.remove();
-    }
+    });
   }
 
   // The slip: above the cat on desktop, centred under the title on phones
+  let slipFrom = null;
   function openSlip() {
+    slipFrom = document.activeElement;
     slip.hidden = false;
     const r = img.getBoundingClientRect();
     const w = slip.offsetWidth, h = slip.offsetHeight;
@@ -2243,7 +2295,12 @@ function setupCat(currentDay) {
     slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
     slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
   }
-  const closeSlip = () => { slip.hidden = true; };
+  function closeSlip() {
+    if (slip.hidden) return;
+    slip.hidden = true;
+    if (slip.contains(document.activeElement) && slipFrom) slipFrom.focus({ preventScroll: true });
+  }
+  document.getElementById('catSlipClose').addEventListener('click', closeSlip);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSlip(); });
   document.addEventListener('pointerdown', e => {
     if (slip.hidden || slip.contains(e.target) || over(e)) return;

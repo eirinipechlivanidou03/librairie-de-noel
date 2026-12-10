@@ -88,6 +88,20 @@
       "w": 8.463,
       "h": 7.371
     },
+    "cat-tail": {
+      "file": "assets/objects/cat-tail.webp",
+      "x": 50.349,
+      "y": 66.759,
+      "w": 2.95,
+      "h": 2.364
+    },
+    "cat-ear": {
+      "file": "assets/objects/cat-ear.webp",
+      "x": 49.068,
+      "y": 64.743,
+      "w": 0.815,
+      "h": 1.599
+    },
     "poinsettias": {
       "file": "assets/objects/poinsettias.webp",
       "x": 43.168,
