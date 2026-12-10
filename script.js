@@ -62,10 +62,12 @@ const LAYERS = {
   'armchair-mustard':  { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
   'armchair-plum':     { x: 57.531, y: 58.136, w: 19.488, h: 33.102, v: 13, alt: '' },
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
-  recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
+  recordplayer: { x: 1.592,  y: 55.981, w: 19.682, h: 44.159, v: 19, alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
   cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 18, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
-  poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
+  // The two poinsettias stand in front of the cat (each one moves on its own, see 10l)
+  'poinsettia-left':  { x: 43.168, y: 58.484, w: 5.512, h: 10.640, v: 19, alt: 'A red poinsettia in a pot on the windowsill.' },
+  'poinsettia-right': { x: 53.416, y: 55.424, w: 8.463, h: 13.700, v: 19, alt: 'A second red poinsettia on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
 };
 
@@ -98,12 +100,13 @@ const DAYS = [
   { day: 6,  layer: 'cat',
     title: 'The shop cat',
     text: 'The shop cat has claimed the windowsill, and the cushion with it. Be gentle: she likes a pet or three.' },
-  { day: 7,  layer: 'poinsettias',
-    title: 'Poinsettias',
-    text: 'Red leaves on the windowsill, bright against the snow outside.' },
-  { day: 8,  layer: 'recordplayer',
-    title: 'The record player',
-    text: 'An old gramophone in the corner, an old record already under the needle.' },
+  { day: 7,  layer: 'recordplayer', with: ['poinsettia-left', 'poinsettia-right'], interaction: 'record-player',
+    title: 'A song and a star',
+    text: 'The old record player in the corner works again. Drop the needle and let it play. And two étoiles de Noël have arrived for the windowsill.' },
+  // Day 8 is free since the record player and the poinsettias moved to day 7 (placeholder)
+  { day: 8,  layer: null,
+    title: 'A slow evening',
+    text: 'Nothing new tonight. Put a record on and stay a while.' },
   // Day 9 is free since the fairy lights moved to day 3 (placeholder until it gets its own thing)
   { day: 9,  layer: null,
     title: 'A quiet evening',
@@ -1702,7 +1705,7 @@ function setupArmchair(currentDay) {
    adds a star, for this visit only. The wish is never sent or saved anywhere.
    After the candle is blown out, the plane glows softly to invite a click. */
 
-const PLANE = { x: 43.6, y: 64.27, w: 3.2 };          // on the little stack of books on the windowsill (% of the scene)
+const PLANE = { x: 41.9, y: 66.88, w: 3.2 };          // the front edge of the windowsill, its bottom at y 68.6% (% of the scene)
 const WINDOW_MIDDLE = { x: 50, y: 45 };                 // where it goes through the glass
 // The folded plane, nose to the left: top wing, the fold underneath, the near wing's shade
 const PLANE_SVG = `<svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
@@ -2270,7 +2273,7 @@ function setupCat(currentDay) {
   img.decode().then(() => { onCat = pixelReader(img, 0, CAT_ALPHA); }).catch(() => {});
   // The glass's steam lies over her: on her pixels, a click is a pet, not a wipe
   const free = target => !target.closest('button, a, .note');
-  const over = e => free(e.target) && onCat(e.clientX, e.clientY);
+  const over = e => free(e.target) && !onPlant(e.clientX, e.clientY) && onCat(e.clientX, e.clientY);   // the plants stand in front of her
 
   // For keyboards and screen readers: a real (hidden) button
   const button = document.createElement('button');
@@ -2410,6 +2413,364 @@ function setupCat(currentDay) {
 }
 
 
+/* ---------- 10k. The record player (from day 7) ----------
+   Click it (its own pixels, alpha > 0.3): the needle drops with a little crackle and
+   the first record plays. Click again: it fades out and the next one starts (five,
+   then back to the first). The ✕ beside it stops the music. While it plays, the
+   record's label turns at 33 rpm, a soft sheen turns on the vinyl, tiny notes rise,
+   and the wall lights and fairy lights breathe with it. Nothing downloads before
+   the first click (preload "none"). The sound toggle and a hidden tab pause it. */
+
+const PLAYER_ALPHA = 0.3;
+const PLAYER_VOLUME = 0.45;
+const PLAYER_TRACKS = [1, 2, 3, 4, 5].map(n => `assets/track${n}.mp3`);
+const RPM_33 = 60000 / 33;                                // one turn, in ms
+// In % of the scene: the vinyl (an ellipse: a circle seen at an angle), its label,
+// where the notes rise from, and the ✕ that stops the music
+const PLAYER_VINYL = { x: 11.92, y: 73.85, rx: 4.78, ry: 1.25 };
+const PLAYER_LABEL = { x: 10.210, y: 73.199, w: 3.455, h: 0.862, v: 19 };
+const PLAYER_NOTES = { x: 11.9, y: 72.5 };
+const PLAYER_STOP = { x: 18.6, y: 63 };
+
+function setupRecordPlayer(currentDay) {
+  if (currentDay < 7) return;
+  const scene = document.getElementById('scene');
+  const inner = scene.querySelector('.scene__inner');
+  const img = document.getElementById('layer-recordplayer');
+  if (!img) return;
+  // Once it has arrived, drop the arrival animation so the hover glow can show
+  img.addEventListener('animationend', () => img.classList.remove('is-new'), { once: true });
+
+  // A disc lying on the platter: a square box, squashed on Y into the ellipse, clipped
+  // to it. What turns inside it (rotate) turns in perspective.
+  function disc(className, cx, cy, w, h, child) {
+    const el = document.createElement('div');
+    el.className = `vinyl ${className}`;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = `${cx}%`;
+    el.style.top = `${cy}%`;
+    el.style.width = `${w}%`;
+    el.style.setProperty('--squash', (h / w) * (SCENE.height / SCENE.width));
+    el.append(child);
+    return el;
+  }
+  const label = document.createElement('img');
+  label.src = `assets/objects/record-label.webp?v=${PLAYER_LABEL.v}`;
+  label.alt = '';
+  label.decoding = 'async';
+  const sheen = document.createElement('span');
+  const L = PLAYER_LABEL, V = PLAYER_VINYL;
+  img.after(
+    disc('vinyl--label', L.x + L.w / 2, L.y + L.h / 2, L.w, L.h, label),
+    disc('vinyl--sheen', V.x, V.y, V.rx * 2, V.ry * 2, sheen),
+  );
+
+  // Turning: one endless 33 rpm turn each, whose speed (playbackRate) eases up and down
+  const spins = reduceMotion ? [] : [label, sheen].map(el =>
+    el.animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: RPM_33, iterations: Infinity }));
+  spins.forEach(a => { a.playbackRate = 0; });
+  let speed = 0, speedRaf = 0;
+  function spinTo(target, ms) {
+    cancelAnimationFrame(speedRaf);
+    const from = speed, t0 = performance.now();
+    const ease = target > from ? p => 1 - (1 - p) ** 3 : p => (1 - Math.cos(Math.PI * p)) / 2;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / ms);
+      speed = from + (target - from) * ease(p);
+      spins.forEach(a => { a.playbackRate = speed; });
+      if (p < 1) speedRaf = requestAnimationFrame(step);
+    };
+    speedRaf = requestAnimationFrame(step);
+  }
+
+  // The ✕ that stops the music (the same one as on the cards)
+  const stop = document.createElement('button');
+  stop.type = 'button';
+  stop.className = 'note__close player-stop';
+  stop.setAttribute('aria-label', 'Stop the music');
+  stop.textContent = '✕';
+  stop.hidden = true;
+  placeInScene(stop, PLAYER_STOP);
+  inner.append(stop);
+  stop.addEventListener('click', () => halt());
+
+  // For keyboards and screen readers: a real (hidden) button
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'visually-hidden player-play';
+  button.textContent = 'Play a record';
+  button.addEventListener('click', () => press());
+  inner.append(button);
+
+  // The music itself
+  const audio = new Audio();
+  audio.preload = 'none';
+  audio.volume = PLAYER_VOLUME;
+  let track = 0, playing = false, fadeRaf = 0, notesTimer = 0;
+  const load = () => { audio.src = PLAYER_TRACKS[track]; };
+  // Play only when the record is on, the sound is on and the tab is visible
+  function syncAudio() {
+    const want = playing && sound.on && !document.hidden;
+    if (want && audio.paused) {
+      if (!audio.getAttribute('src')) load();
+      audio.volume = PLAYER_VOLUME;
+      audio.play().catch(() => {});
+    } else if (!want && !audio.paused) audio.pause();
+  }
+  function fadeOut(done) {
+    cancelAnimationFrame(fadeRaf);
+    if (audio.paused) { done(); return; }
+    const from = audio.volume, t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / 600);
+      audio.volume = from * (1 - p);
+      if (p < 1) { fadeRaf = requestAnimationFrame(step); return; }
+      audio.pause();
+      audio.volume = PLAYER_VOLUME;
+      done();
+    };
+    fadeRaf = requestAnimationFrame(step);
+  }
+  audio.addEventListener('ended', () => { track = (track + 1) % PLAYER_TRACKS.length; load(); syncAudio(); });
+  document.addEventListener('visibilitychange', syncAudio);
+  // The speaker toggle (top right) flips sound.on in its own click handler: check after it
+  document.getElementById('soundToggle').addEventListener('click', () => setTimeout(syncAudio));
+
+  function press() {
+    if (!playing) begin();
+    else fadeOut(() => { track = (track + 1) % PLAYER_TRACKS.length; load(); syncAudio(); });
+  }
+  function begin() {
+    playing = true;
+    scene.classList.add('is-music');
+    stop.hidden = false;
+    button.textContent = 'Play the next record';
+    spinTo(1, 1000);
+    if (!reduceMotion) { note(); notesTimer = setInterval(() => { if (!document.hidden) note(); }, 1500); }
+    if (!sound.on) return;
+    needleSound();
+    // Start the record inside the click (so phones allow it), muted, and let it
+    // really play once the needle has landed (~0.55s)
+    if (!audio.getAttribute('src')) load();
+    audio.muted = true;
+    const t0 = performance.now();
+    audio.play().then(() => {
+      audio.pause();
+      audio.muted = false;
+      setTimeout(syncAudio, Math.max(0, 550 - (performance.now() - t0)));
+    }).catch(() => { audio.muted = false; });
+  }
+  function halt() {
+    if (!playing) return;
+    playing = false;
+    scene.classList.remove('is-music');
+    if (stop.contains(document.activeElement)) button.focus({ preventScroll: true });
+    stop.hidden = true;
+    button.textContent = 'Play a record';
+    spinTo(0, 1500);
+    clearInterval(notesTimer);
+    fadeOut(() => {});
+  }
+
+  // The needle landing: a short soft thump, then a little crackle and hiss (made, not a file)
+  function needleSound() {
+    const out = soundOut();
+    if (!out) return;
+    const ctx = sound.ctx, t = ctx.currentTime, rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, Math.ceil(rate * 0.6), rate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const s = i / rate;
+      let v = (Math.random() * 2 - 1) * 0.18;                       // hiss
+      if (s < 0.03) v += (Math.random() * 2 - 1) * (1 - s / 0.03);   // the needle touching down
+      if (Math.random() < 0.0015) v += (Math.random() < 0.5 ? -1 : 1) * 0.8;   // crackles
+      data[i] = v;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 2200;
+    filter.Q.value = 0.6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    noise.connect(filter).connect(gain).connect(out);
+    noise.start(t);
+  }
+
+  // A tiny note rising from the record and drifting up-left
+  function note() {
+    const scale = inner.getBoundingClientRect().width / 1611;
+    const n = document.createElement('span');
+    n.className = 'music-note';
+    n.setAttribute('aria-hidden', 'true');
+    n.textContent = Math.random() < 0.5 ? '♪' : '♫';
+    n.style.fontSize = `${(13 + Math.random() * 5) * scale}px`;
+    placeInScene(n, { x: PLAYER_NOTES.x + (Math.random() - 0.5) * 1.2, y: PLAYER_NOTES.y });
+    inner.append(n);
+    const up = (50 + Math.random() * 22) * scale, left = (10 + Math.random() * 16) * scale;
+    n.animate([
+      { opacity: 0, transform: 'translate(0, 0)' },
+      { opacity: 0.55, offset: 0.25 },
+      { opacity: 0, transform: `translate(${-left}px, ${-up}px)` },
+    ], { duration: 3800, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'both' }).onfinish = () => n.remove();
+  }
+
+  // Over it: the cursor is a pointer and it glows softly; a click is a press
+  let onPlayer = () => false;
+  img.decode().then(() => { onPlayer = pixelReader(img, 0, PLAYER_ALPHA); }).catch(() => {});
+  const over = e => !e.target.closest('button, a, .note') && onPlayer(e.clientX, e.clientY);
+  inner.addEventListener('pointerdown', e => { if (over(e)) e.stopPropagation(); }, true);
+  inner.addEventListener('pointermove', e => {
+    const on = over(e);
+    inner.classList.toggle('is-over-player', on);
+    img.classList.toggle('is-hover', on);
+  });
+  inner.addEventListener('pointerleave', () => { inner.classList.remove('is-over-player'); img.classList.remove('is-hover'); });
+  inner.addEventListener('click', e => { if (over(e)) { e.stopPropagation(); press(); } });
+}
+
+
+/* ---------- 10l. The poinsettias (from day 7) ----------
+   Two étoiles de Noël on the windowsill, in front of the cat. Hover one: its leaves
+   rustle. Click one: a red bract comes loose, swirls down to the sill, rests and
+   fades. The first time (once per visit), a slip says what the French call them. */
+
+const PLANT_ALPHA = 0.3;
+const SILL_Y = 68.8;                                      // where a falling leaf lands (% of the scene)
+const STAR_SLIP_KEY = 'librairie-de-noel:star-slip';
+// One bract: a pointed red leaf with a darker vein
+const BRACT_SVG = `<svg viewBox="0 0 12 20" aria-hidden="true" focusable="false">
+  <path class="bract__leaf" d="M6 .8C9.8 4.6 10.6 10.4 6 19.2 1.4 10.4 2.2 4.6 6 .8z"/>
+  <path class="bract__vein" d="M6 3.4v14M6 8.2l2.1-1.7M6 8.2L3.9 6.5M6 12.4l2.3-1.7M6 12.4l-2.3-1.7"/>
+</svg>`;
+let onPlant = () => false;                                // the cat asks this: the plants stand in front of her
+
+function setupPoinsettias(currentDay) {
+  if (currentDay < 7) return;
+  const inner = document.querySelector('.scene__inner');
+  const slip = document.getElementById('starSlip');
+  const plants = ['poinsettia-left', 'poinsettia-right']
+    .map(name => ({ name, img: document.getElementById(`layer-${name}`), hit: () => false, spots: [] }))
+    .filter(p => p.img);
+
+  // Each plant: its pixels (for the pointer) and the red spots of its upper leaves (where a leaf can come loose)
+  plants.forEach(p => p.img.decode().then(() => {
+    p.hit = pixelReader(p.img, 0, PLANT_ALPHA);
+    const w = p.img.naturalWidth, h = p.img.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const o = canvas.getContext('2d');
+    o.drawImage(p.img, 0, 0);
+    const d = o.getImageData(0, 0, w, h).data;
+    for (let y = 0; y < h * 0.5; y += 2) {
+      for (let x = 0; x < w; x += 2) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] > 220 && d[i] > 110 && d[i] > d[i + 1] * 1.8 && d[i] > d[i + 2] * 1.5) p.spots.push([x / w, y / h]);
+      }
+    }
+  }).catch(() => {}));
+  const at = e => e.target.closest('button, a, .note') ? undefined : plants.find(p => p.hit(e.clientX, e.clientY));
+  onPlant = (x, y) => plants.some(p => p.hit(x, y));
+
+  // Hover: a gentle rustle around the bottom of the pot (two soft swings)
+  let hovered;
+  inner.addEventListener('pointermove', e => {
+    const p = at(e);
+    inner.classList.toggle('is-over-plant', !!p);
+    if (p && p !== hovered && !reduceMotion) {
+      p.img.animate([{ rotate: '0deg' }, { rotate: '0.8deg' }, { rotate: '-0.8deg' }, { rotate: '0deg' }],
+        { duration: 700, easing: 'ease-out' });
+    }
+    hovered = p;
+  });
+  inner.addEventListener('pointerdown', e => { if (at(e)) e.stopPropagation(); }, true);
+  inner.addEventListener('click', e => {
+    const p = at(e);
+    if (!p) return;
+    e.stopPropagation();
+    touch(p);
+  });
+  // For keyboards and screen readers: a real (hidden) button for each plant
+  plants.forEach((p, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'visually-hidden';
+    button.textContent = `Touch the ${i ? 'right' : 'left'} poinsettia`;
+    button.addEventListener('click', () => touch(p));
+    inner.append(button);
+  });
+
+  function touch(p) {
+    dropLeaf(p);
+    let seen = false;
+    try { seen = sessionStorage.getItem(STAR_SLIP_KEY) === '1'; sessionStorage.setItem(STAR_SLIP_KEY, '1'); } catch { /* fine */ }
+    if (!seen && slip.hidden) openSlip(p);
+  }
+
+  // A bract comes loose from the upper leaves and swirls down to the sill
+  function dropLeaf(p) {
+    const box = LAYERS[p.name];
+    const [sx, sy] = p.spots.length ? p.spots[Math.floor(Math.random() * p.spots.length)] : [0.5, 0.25];
+    const x = box.x + sx * box.w, y = box.y + sy * box.h;
+    const r = inner.getBoundingClientRect();
+    const scale = r.width / 1611;
+    const leaf = document.createElement('span');
+    leaf.className = 'bract';
+    leaf.setAttribute('aria-hidden', 'true');
+    leaf.innerHTML = BRACT_SVG;
+    leaf.style.width = `${10 * scale}px`;
+    placeInScene(leaf, { x, y });
+    inner.append(leaf);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const fall = (SILL_Y - y) / 100 * r.height - 5 * scale;      // it lands lying down: half its width above the sill
+    const drift = side * (8 + Math.random() * 10) * scale;
+    const turn = side * (270 + (Math.random() - 0.5) * 30);      // ends lying on its side
+    const rest = `translate(${drift * 0.3}px, ${fall}px) rotate(${turn}deg)`;
+    if (reduceMotion) {
+      leaf.style.transform = rest;
+      leaf.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
+    } else {
+      leaf.animate([
+        { transform: 'translate(0, 0) rotate(0deg)' },
+        { transform: `translate(${drift}px, ${fall * 0.3}px) rotate(${turn * 0.35}deg)`, offset: 0.3 },
+        { transform: `translate(${-drift * 0.5}px, ${fall * 0.65}px) rotate(${turn * 0.7}deg)`, offset: 0.65 },
+        { transform: rest },
+      ], { duration: 2200, easing: 'ease-in-out', fill: 'forwards' });
+    }
+    leaf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 2200 + 1500, fill: 'forwards' })
+      .onfinish = () => leaf.remove();
+  }
+
+  // The slip: above the plant on desktop, centred under the title on phones
+  let slipFrom = null;
+  function openSlip(p) {
+    slipFrom = document.activeElement;
+    slip.hidden = false;
+    const r = p.img.getBoundingClientRect();
+    const w = slip.offsetWidth, h = slip.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.left + r.width / 2 - w / 2;
+    const top = vw < 640 ? 96 : r.top - h - 16;
+    slip.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    slip.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  function closeSlip() {
+    if (slip.hidden) return;
+    slip.hidden = true;
+    if (slip.contains(document.activeElement) && slipFrom) slipFrom.focus({ preventScroll: true });
+  }
+  document.getElementById('starSlipClose').addEventListener('click', closeSlip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSlip(); });
+  document.addEventListener('pointerdown', e => {
+    if (slip.hidden || slip.contains(e.target) || at(e)) return;
+    closeSlip();
+  });
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -2418,7 +2779,7 @@ const { day: currentDay, isPreview } = getCurrentDay();
 const sconceLights = {};
 GLOWS.forEach(glow => {
   const light = addGlow(glow);
-  if (glow.sconce) sconceLights[glow.sconce] = light;
+  if (glow.sconce) { sconceLights[glow.sconce] = light; light.classList.add('light--sconce'); }
 });
 buildLayers(currentDay);
 buildInterface(currentDay, isPreview);
@@ -2432,6 +2793,8 @@ setupWish(currentDay);             // a paper plane to send a wish over Paris (d
 setupReads(currentDay, onChair);   // tonight's read: the book stack's quiz (day 5+)
 setupStreetLife(currentDay);       // a car passing, windows across the street (day 5+)
 setupCat(currentDay);              // Madeleine, the shop cat: pet her (day 6+)
+setupRecordPlayer(currentDay);     // drop the needle: five records (day 7+)
+setupPoinsettias(currentDay);      // two étoiles de Noël on the sill (day 7+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);

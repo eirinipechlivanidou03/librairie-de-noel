@@ -26,6 +26,11 @@
   --lamp-mid: rgb(255 170 90 / 0.22);
   --lamp-edge: rgb(255 150 70 / 0.06);
 
+  /* The record player and the poinsettias (day 7) */
+  --sheen: rgb(255 255 255 / 0.1);        /* light turning on the vinyl */
+  --bract: #b3202a;                       /* a poinsettia's red leaf */
+  --bract-vein: #6e1018;
+
   /* The bookseller's note */
   --paper: #f3ead6;
   --ink: #2b2230;
@@ -823,7 +828,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* The slip of paper for the wish: the same paper as the notes, placed by the plane */
 .note.wish-card,
 .note.fabric,
-.note.cat-slip {
+.note.cat-slip,
+.note.star-slip {
   left: auto;                     /* left / top are set by script.js */
   right: auto;
   bottom: auto;
@@ -836,7 +842,9 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 }
 .note.wish-card.is-folding { pointer-events: none; }
 .note.cat-slip { width: 260px; rotate: 1.5deg; }
-.note.cat-slip .note__text { margin-top: 0; padding-right: 44px; }   /* room for the ✕ */
+.note.star-slip { width: 260px; rotate: -1deg; }
+.note.cat-slip .note__text,
+.note.star-slip .note__text { margin-top: 0; padding-right: 44px; }   /* room for the ✕ */
 /* Room for the ✕ (top right) next to the handwritten title */
 .note.wish-card .note__title,
 .note.fabric .note__title { padding-right: 44px; }
@@ -1076,6 +1084,84 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   100%  { scale: 1 1; }
 }
 
+/* ---------- The record player (from day 7) ---------- */
+
+/* Hover: a very soft warm glow around it */
+#layer-recordplayer { transition: filter 0.4s var(--ease); }
+#layer-recordplayer.is-hover { filter: drop-shadow(0 0 12px var(--lamp-mid)); }
+
+/* A disc on the platter: a square, squashed on Y into the record's ellipse and clipped
+   to it, so what turns inside it turns in perspective (the label, the sheen) */
+.vinyl {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  scale: 1 var(--squash);
+  clip-path: ellipse(50% 50% at 50% 50%);
+  pointer-events: none;
+}
+.vinyl > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The sheen: a faint white highlight turning with the record, only while it plays */
+.vinyl--sheen {
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 1s var(--ease);
+}
+.vinyl--sheen > span {
+  background: conic-gradient(transparent 0deg, var(--sheen) 35deg, transparent 75deg,
+    transparent 180deg, var(--sheen) 215deg, transparent 255deg);
+}
+.is-music .vinyl--sheen { opacity: 1; }
+
+/* The ✕ beside it while the music plays: the cards' ✕, in cream on the dark room */
+.note__close.player-stop {
+  right: auto;                    /* left / top are set by script.js */
+  translate: -50% -50%;
+  color: var(--cream-85);
+  text-shadow: 0 0 8px var(--plum);
+  animation: fade-in 0.35s var(--ease) backwards;
+}
+.note__close.player-stop:hover { color: var(--cream); }
+.note__close.player-stop:focus-visible { outline-color: var(--cream); }
+
+/* While it plays, the wall lights and the fairy lights breathe with it (±6%, ~2s) */
+.is-music .light--sconce:not(.is-off) { animation: music-glow 2s ease-in-out infinite alternate; }
+.is-music:not(.lights-off) #layer-lights-left {
+  animation: twinkle 7.3s ease-in-out infinite, music-glow-filter 2s ease-in-out infinite alternate;
+}
+.is-music:not(.lights-off) #layer-lights-right {
+  animation: twinkle 9.1s ease-in-out -3s infinite, music-glow-filter 2s ease-in-out infinite alternate;
+}
+@keyframes music-glow { from { opacity: 1; } to { opacity: 0.94; } }
+/* the fairy lights twinkle with opacity already, so they breathe with filter: opacity() */
+@keyframes music-glow-filter { from { filter: opacity(1); } to { filter: opacity(0.94); } }
+
+/* ---------- The poinsettias (from day 7) ---------- */
+
+/* They rustle around the bottom of the pot */
+#layer-poinsettia-left,
+#layer-poinsettia-right { transform-origin: 50% 100%; }
+/* A red bract that came loose (placed and dropped by script.js) */
+.bract {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.bract svg { display: block; width: 100%; }
+.bract__leaf { fill: var(--bract); }
+.bract__vein {
+  fill: none;
+  stroke: var(--bract-vein);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
 /* The dream bubble (2nd pet): paper-coloured circles and a little cloud with an ink sketch */
 .cat-dream {
   position: absolute;
@@ -1119,9 +1205,14 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .cat-dream__sketch .dot { fill: var(--ink); }
 /* Over her pixels (the steam on the glass lies over her): a pointer, not the wiping cross */
 .scene__inner.is-over-cat,
-.scene__inner.is-over-cat .fog { cursor: pointer; }
-/* Sleepy z's (and, every third pet, a little heart), floating up from her head (position set by script.js) */
-.cat-z {
+.scene__inner.is-over-cat .fog,
+.scene__inner.is-over-plant,
+.scene__inner.is-over-plant .fog,
+.scene__inner.is-over-player { cursor: pointer; }
+/* Sleepy z's (and, every third pet, a little heart), floating up from her head,
+   and the record player's little notes (position set by script.js) */
+.cat-z,
+.music-note {
   position: absolute;
   font-family: var(--font-serif);
   font-style: italic;

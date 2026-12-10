@@ -109,19 +109,33 @@
       "w": 0.815,
       "h": 1.599
     },
-    "poinsettias": {
-      "file": "assets/objects/poinsettias.webp",
+    "poinsettia-left": {
+      "file": "assets/objects/poinsettia-left.webp",
       "x": 43.168,
-      "y": 55.146,
-      "w": 18.828,
-      "h": 14.186
+      "y": 58.484,
+      "w": 5.512,
+      "h": 10.64
+    },
+    "poinsettia-right": {
+      "file": "assets/objects/poinsettia-right.webp",
+      "x": 53.416,
+      "y": 55.424,
+      "w": 8.463,
+      "h": 13.7
     },
     "recordplayer": {
       "file": "assets/objects/recordplayer.webp",
-      "x": 1.475,
-      "y": 56.05,
-      "w": 19.759,
-      "h": 43.95
+      "x": 1.592,
+      "y": 55.981,
+      "w": 19.682,
+      "h": 44.159
+    },
+    "record-label": {
+      "file": "assets/objects/record-label.webp",
+      "x": 10.21,
+      "y": 73.199,
+      "w": 3.455,
+      "h": 0.862
     },
     "lights-left": {
       "file": "assets/objects/lights-left.webp",
