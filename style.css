@@ -68,6 +68,7 @@
   --edge: clamp(16px, 3vw, 40px);
   --edge-top: max(var(--edge), env(safe-area-inset-top));
   --edge-bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --brand-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);   /* the shop name: 26px phone → 34px desktop */
 }
 
 /* ---------- 2. Base ---------- */
@@ -814,6 +815,14 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .plane__wing { fill: var(--plane-wing); }
 .plane__fold { fill: var(--plane-fold); }
 .plane__shade { fill: var(--plane-shade); }
+/* On the books: nose right, toward the glass, tilted a little, on a soft contact shadow */
+.wish-plane .plane__body {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-4deg) scaleX(-1);
+}
+.plane__shadow { fill: var(--shade); opacity: 0.22; }
+.plane-flyer .plane__shadow { display: none; }
 
 /* The flying copy (in the room, then in the sky): moved with transform only */
 .plane-flyer {
@@ -1311,7 +1320,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* The shop name in Gloock, like a painted shop sign. No italic, no tracking. */
 .brand {
   font-family: var(--font-sign);
-  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);   /* 26px phone → 34px desktop */
+  font-size: var(--brand-size);
   line-height: 1;
   white-space: nowrap;
 }
@@ -1704,6 +1713,30 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   height: 14px;
   background: var(--paper-ear);
   clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+/* ---------- 8b. Tablets and desktops (768px and up) ----------
+   The calendar moves to the top-left, right under the shop name (24px gap),
+   at 85% of its size: the countdown line, then the pad with the note tab beside it.
+   The note opens downward from there, and never runs off the bottom of the screen. */
+@media (min-width: 768px) {
+  .calendar {
+    --cal-top: calc(var(--edge-top) + var(--brand-size) + 24px);
+    top: var(--cal-top);
+    bottom: auto;
+    scale: 0.85;
+    transform-origin: 0 0;
+  }
+  .note {
+    --fold-from: translate(122px, -60px);   /* the tab, above the note's corner */
+    top: calc(var(--edge-top) + var(--brand-size) + 24px + var(--calendar-h, 150px) * 0.85 + 16px);
+    bottom: auto;
+    transform-origin: 0 0;        /* it unfolds from its top-left corner, under the tab */
+  }
+  .note.is-entering { animation-name: note-in-down; }
+}
+@keyframes note-in-down {
+  from { opacity: 0; transform: translateY(-16px); }
 }
 
 /* ---------- 9. Phones (up to 639px) ---------- */
