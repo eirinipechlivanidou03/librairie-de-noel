@@ -64,7 +64,7 @@ const LAYERS = {
   tree:         { x: 19.915, y: 18.15,  w: 26.165, h: 79.346, alt: 'A tall Christmas tree with warm lights, glass baubles and parcels wrapped in brown paper.' },
   recordplayer: { x: 1.475,  y: 56.05,  w: 19.759, h: 43.95,  alt: 'An old record player with its lid open, on a wooden cabinet.' },
   phone:        { x: 13.315, y: 60.918, w: 7.143,  h: 12.239, alt: 'A brass and wood rotary telephone.' },
-  cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 16, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
+  cat:          { x: 45.846, y: 64.534, w: 8.463,  h: 7.371,  v: 18, alt: 'A ginger cat asleep on a cushion on the windowsill.' },
   poinsettias:  { x: 43.168, y: 55.146, w: 18.828, h: 14.186, alt: 'Red poinsettias in pots on the windowsill.' },
   garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
 };
@@ -2141,19 +2141,37 @@ function setupStreetLife(currentDay) {
 
 
 /* ---------- 10j. The shop cat (from day 6) ----------
-   Madeleine sleeps on the windowsill. Her picture, her tail and one ear sit in one
-   box (.cat-rig) that breathes slowly (style.css), so all three move together.
-   Now and then her tail flicks or her ear twitches. Click her (her own pixels,
-   alpha > 0.3): a meow, a twitch and a flick, and a few sleepy z's float up.
-   Every third pet, a slip from the bookseller tells you who she is. */
+   Madeleine sleeps on the windowsill. One box (.cat-rig) holds her pictures:
+   the cushion and cat (still), her body with one ear (.cat-rig__body: it breathes,
+   style.css) and her tail resting on the cushion, on top. Now and then her tail
+   flicks or her ear twitches. Click her (her own pixels, alpha > 0.3): a meow,
+   a twitch and a flick, then, in turn: sleepy z's; a dream bubble; a little heart
+   and a slip from the bookseller telling you who she is. */
 
 const CAT_ALPHA = 0.3;
 const CAT_HEAD = { x: 47.5, y: 65 };                      // where the z's start (% of the scene)
 // The moving parts, in % of the scene, and the point each one turns around (% of itself)
 const CAT_PARTS = {
-  'cat-tail': { x: 50.349, y: 66.759, w: 2.950, h: 2.364, origin: '90.8% 35.3%', v: 16 },   // the base of the tail
-  'cat-ear':  { x: 49.068, y: 64.743, w: 0.815, h: 1.599, origin: '52.4% 82.6%', v: 16 },   // the base of the ear
+  'cat-body': { x: 47.943, y: 64.534, w: 5.318, h: 4.451, v: 18 },                          // breathes (with the ear)
+  'cat-tail': { x: 50.349, y: 66.759, w: 2.950, h: 2.364, origin: '90.8% 35.3%', v: 18 },   // the base of the tail
+  'cat-ear':  { x: 49.068, y: 64.743, w: 0.815, h: 1.599, origin: '52.4% 82.6%', v: 18 },   // the base of the ear
 };
+const CAT_DREAM = { x: 48.5, y: 59 };                     // the dream bubble's centre (% of the scene)
+// What she dreams of: tiny line sketches (24×24, ink strokes), in this order
+const CAT_DREAMS = [
+  // a fish
+  `<path d="M3.5 12c3-4.6 9.5-4.6 13 0-3.5 4.6-10 4.6-13 0z"/><path d="M16.5 12l4-3.2v6.4z"/>
+   <circle cx="7.6" cy="11.2" r=".7" class="dot"/><path d="M10.5 9.8c.8 1.4.8 3 0 4.4"/>`,
+  // a croissant
+  `<path d="M2.8 15.2c.6-4.8 4.6-8.4 9.2-8.4s8.6 3.6 9.2 8.4c-1.5-.8-3.2-.9-4.6-.2-.7-2.2-2.5-3.7-4.6-3.7s-3.9 1.5-4.6 3.7c-1.4-.7-3.1-.6-4.6.2z"/>
+   <path d="M7.4 9.4l1.7 3.4M16.6 9.4l-1.7 3.4M12 6.8v4.6"/>`,
+  // a bowl of milk
+  `<path d="M3.5 12.5h17c-.3 4-3.9 7-8.5 7s-8.2-3-8.5-7z"/><path d="M5.5 12.5c2.2-1.1 10.8-1.1 13 0"/>
+   <path d="M9.5 19.4h5"/><path d="M12 5.6c-1 1.4-1.2 2.6 0 3.3 1.2-.7 1-1.9 0-3.3z"/>`,
+  // a ball of yarn
+  `<circle cx="11" cy="12" r="6.5"/><path d="M5.6 9.2c3.4.6 7.6 3.6 9.6 8.4M4.8 13.4c3.2-.2 7 1.6 8.6 5M8.2 6.2c3 1.6 6 5.4 7 9.8"/>
+   <path d="M17 14.6c2 .6 3.4 2.4 3 5"/>`,
+];
 const Z_SIZES = [11, 14, 18];                             // px when the scene is 1611px wide (a 1440×900 screen)
 
 function setupCat(currentDay) {
@@ -2173,7 +2191,14 @@ function setupCat(currentDay) {
   img.classList.add('cat-rig__cat');
   img.removeAttribute('style');
   rig.append(img);
-  const part = name => {
+  // A part, placed in its parent's box (parent = the rig, or the body group)
+  const fit = (el, p, parent) => {
+    el.style.left = `${(p.x - parent.x) / parent.w * 100}%`;
+    el.style.top = `${(p.y - parent.y) / parent.h * 100}%`;
+    el.style.width = `${p.w / parent.w * 100}%`;
+    el.style.height = `${p.h / parent.h * 100}%`;
+  };
+  const part = (name, into, parent) => {
     const p = CAT_PARTS[name];
     const el = document.createElement('img');
     el.className = 'cat-rig__part';
@@ -2181,16 +2206,20 @@ function setupCat(currentDay) {
     el.src = `assets/objects/${name}.webp?v=${p.v}`;
     el.alt = '';
     el.decoding = 'async';
-    el.style.left = `${(p.x - box.x) / box.w * 100}%`;
-    el.style.top = `${(p.y - box.y) / box.h * 100}%`;
-    el.style.width = `${p.w / box.w * 100}%`;
-    el.style.height = `${p.h / box.h * 100}%`;
-    el.style.transformOrigin = p.origin;
-    rig.append(el);
+    fit(el, p, parent);
+    if (p.origin) el.style.transformOrigin = p.origin;
+    into.append(el);
     return el;
   };
-  const tail = part('cat-tail');
-  const ear = part('cat-ear');
+  // The body group (body + ear) breathes; the tail stays outside it, on top
+  const bodyBox = CAT_PARTS['cat-body'];
+  const body = document.createElement('div');
+  body.className = 'cat-rig__body';
+  fit(body, bodyBox, box);
+  rig.append(body);
+  part('cat-body', body, bodyBox).classList.add('cat-rig__body-img');
+  const ear = part('cat-ear', body, bodyBox);
+  const tail = part('cat-tail', rig, box);
 
   // Tail: a slow, lazy flick (the tip lifts), sometimes a smaller one after it.
   // Ear: a quick twitch, sometimes two. Never both at the very same moment.
@@ -2251,18 +2280,61 @@ function setupCat(currentDay) {
   button.addEventListener('click', () => pet());
   inner.append(button);
 
+  // Three pets, three different things, then it starts again:
+  // 1 sleepy z's · 2 a dream bubble · 3 a double twitch, a big lazy flick, a heart and the slip
   let pets = 0;
-  // Every third pet she's really pleased: a double twitch, one big lazy flick and a little heart
   function pet() {
     meowOnce();
-    pets++;
-    const third = pets % 3 === 0;
+    pets = pets % 3 + 1;
+    const third = pets === 3;
     if (!reduceMotion) {
       twitch(third);
       third ? flick(false, 6, 1800) : flick(false);
     }
-    third ? heart() : sleepyZs();
-    if (third) openSlip();
+    if (pets === 1) sleepyZs();
+    if (pets === 2) dream();
+    if (third) { heart(); openSlip(); }
+  }
+
+  // The dream bubble: three little circles rise from her head, then a cloud with a sketch
+  // of what she's dreaming of (a different one each time, in this order)
+  let dreams = 0;
+  function dream() {
+    const scale = inner.getBoundingClientRect().width / 1611;
+    const sketch = CAT_DREAMS[dreams++ % CAT_DREAMS.length];
+    const group = document.createElement('div');
+    group.className = 'cat-dream';
+    group.setAttribute('aria-hidden', 'true');
+    inner.append(group);
+    const appear = (el, delay, from, to = 1) => el.animate(reduceMotion
+      ? [{ opacity: 0 }, { opacity: to }]
+      : [{ opacity: 0, transform: `scale(${from})` }, { opacity: to, transform: 'scale(1)' }],
+      { duration: 320, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
+    // The circles, from her head upwards, growing
+    [{ x: 47.95, y: 63.6, d: 4 }, { x: 48.15, y: 62.6, d: 6 }, { x: 48.35, y: 61.5, d: 8 }].forEach((c, i) => {
+      const dot = document.createElement('span');
+      dot.className = 'cat-dream__dot';
+      placeInScene(dot, c);
+      dot.style.width = dot.style.height = `${c.d * scale}px`;
+      group.append(dot);
+      appear(dot, i * 220, 0.4, 0.92);
+    });
+    // The cloud and the sketch inside it
+    const cloud = document.createElement('div');
+    cloud.className = 'cat-dream__cloud';
+    placeInScene(cloud, CAT_DREAM);
+    cloud.style.width = `${64 * scale}px`;
+    cloud.innerHTML = `<svg class="cat-dream__shape" viewBox="0 0 64 44">
+        <path d="M16 40C8 40 3 35 3 29c0-5 3.5-9 8.5-9.8C12 11 18 5 26 5c5.5 0 10 2.6 12.5 6.6 1.8-.9 3.8-1.4 6-1.4 7 0 12.5 5.2 12.8 11.8 3.4 1.3 5.7 4.4 5.7 8.2 0 5.3-4.4 9.8-9.8 9.8z"/></svg>
+      <svg class="cat-dream__sketch" viewBox="0 0 24 24">${sketch}</svg>`;
+    group.append(cloud);
+    appear(cloud, 3 * 220 + 80, 0.6);
+    // ~2.5s, then everything fades (and shrinks a little) together
+    group.animate(reduceMotion
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${-6 * scale}px)` }],
+      { duration: 600, delay: 3 * 220 + 400 + 2500, easing: 'ease-in', fill: 'forwards' })
+      .onfinish = () => group.remove();
   }
 
   // Three z's, small to larger, drifting up and a little right from her head

@@ -88,6 +88,13 @@
       "w": 8.463,
       "h": 7.371
     },
+    "cat-body": {
+      "file": "assets/objects/cat-body.webp",
+      "x": 47.943,
+      "y": 64.534,
+      "w": 5.318,
+      "h": 4.451
+    },
     "cat-tail": {
       "file": "assets/objects/cat-tail.webp",
       "x": 50.349,

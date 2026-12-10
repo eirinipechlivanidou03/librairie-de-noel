@@ -1040,17 +1040,13 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* ---------- The shop cat (from day 6) ---------- */
 
-/* The rig: the cat, her tail and one ear in one box (placed by script.js), so they
-   breathe together: very gently, scale on Y only, from her cushion up */
+/* The rig: one box for the cat's pictures (placed by script.js). The cushion and cat
+   stay still; only the body group (her body and the ear on it) breathes */
 .cat-rig {
   position: absolute;
   pointer-events: none;
-  transform-origin: 50% 100%;
-  animation: cat-breathe 3.5s ease-in-out infinite alternate;
 }
-.cat-rig.is-new {
-  animation: arrive 2.6s var(--ease) 0.6s both, cat-breathe 3.5s ease-in-out infinite alternate;
-}
+.cat-rig.is-new { animation: arrive 2.6s var(--ease) 0.6s both; }
 .cat-rig__cat {
   position: absolute;
   inset: 0;
@@ -1063,7 +1059,64 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
   user-select: none;
   -webkit-user-drag: none;
 }
-@keyframes cat-breathe { from { scale: 1 1; } to { scale: 1 1.012; } }
+/* Breathing: from the bottom of her body, up only (never below 1).
+   In ~1.2s (ease-out), out ~1.6s (ease-in), then a 0.4s pause: 3.2s in all */
+.cat-rig__body {
+  position: absolute;
+  transform-origin: 50% 100%;
+  animation: cat-breathe 3.2s infinite;
+}
+.cat-rig__body-img {
+  inset: 0;
+}
+@keyframes cat-breathe {
+  0%    { scale: 1 1;     animation-timing-function: ease-out; }
+  37.5% { scale: 1 1.022; animation-timing-function: ease-in; }
+  87.5% { scale: 1 1; }
+  100%  { scale: 1 1; }
+}
+
+/* The dream bubble (2nd pet): paper-coloured circles and a little cloud with an ink sketch */
+.cat-dream {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cat-dream__dot,
+.cat-dream__cloud {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.cat-dream__dot {
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 3px var(--paper-shadow);
+}
+.cat-dream__cloud { aspect-ratio: 64 / 44; }
+.cat-dream__shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--paper);
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 4px var(--paper-shadow));
+}
+.cat-dream__sketch {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 46%;
+  translate: -50% -50%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.cat-dream__sketch * { vector-effect: non-scaling-stroke; }
+.cat-dream__sketch .dot { fill: var(--ink); }
 /* Over her pixels (the steam on the glass lies over her): a pointer, not the wiping cross */
 .scene__inner.is-over-cat,
 .scene__inner.is-over-cat .fog { cursor: pointer; }
