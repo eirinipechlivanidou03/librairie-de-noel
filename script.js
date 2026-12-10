@@ -1705,10 +1705,10 @@ function setupArmchair(currentDay) {
    adds a star, for this visit only. The wish is never sent or saved anywhere.
    After the candle is blown out, the plane glows softly to invite a click. */
 
-const PLANE = { x: 43.2, y: 64.19, w: 3.2 };          // on top of the little book stack, its bottom at y 65.8% (% of the scene)
+const PLANE = { x: 44, y: 64.19, w: 3.2 };            // on the little book stack, a little in front of the left poinsettia (% of the scene)
 const WINDOW_MIDDLE = { x: 50, y: 45 };                 // where it goes through the glass
 // The folded plane, nose to the left: top wing, the fold underneath, the near wing's shade.
-// The one resting on the books is turned nose-right and tilted (style.css), over a soft
+// The one resting on the books is tilted a little (style.css), over a soft
 // contact shadow (only shown on the books, not in flight).
 const PLANE_SVG = `<svg viewBox="0 0 40 24" aria-hidden="true" focusable="false">
   <ellipse class="plane__shadow" cx="20" cy="22.6" rx="14" ry="1.6"/>
