@@ -1068,7 +1068,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* Over her pixels (the steam on the glass lies over her): a pointer, not the wiping cross */
 .scene__inner.is-over-cat,
 .scene__inner.is-over-cat .fog { cursor: pointer; }
-/* Sleepy z's, floating up from her head (position set by script.js) */
+/* Sleepy z's (and, every third pet, a little heart), floating up from her head (position set by script.js) */
 .cat-z {
   position: absolute;
   font-family: var(--font-serif);

@@ -2195,10 +2195,10 @@ function setupCat(currentDay) {
   // Tail: a slow, lazy flick (the tip lifts), sometimes a smaller one after it.
   // Ear: a quick twitch, sometimes two. Never both at the very same moment.
   let tailBusyUntil = 0, earBusyUntil = 0;
-  function flick(twice = Math.random() < 1 / 3) {
+  function flick(twice = Math.random() < 1 / 3, deg = 4, duration = 1400) {
     const frames = deg => [{ rotate: '0deg' }, { rotate: `${deg}deg` }, { rotate: '0deg' }];
-    const first = tail.animate(frames(4), { duration: 1400, easing: 'ease-in-out' });
-    let ends = 1400;
+    const first = tail.animate(frames(deg), { duration, easing: 'ease-in-out' });
+    let ends = duration;
     if (twice) {
       first.onfinish = () => tail.animate(frames(2), { duration: 1000, easing: 'ease-in-out' });
       ends += 1000;
@@ -2252,12 +2252,17 @@ function setupCat(currentDay) {
   inner.append(button);
 
   let pets = 0;
+  // Every third pet she's really pleased: a double twitch, one big lazy flick and a little heart
   function pet() {
     meowOnce();
-    if (!reduceMotion) { twitch(false); flick(false); }
-    sleepyZs();
     pets++;
-    if (pets % 3 === 0) openSlip();
+    const third = pets % 3 === 0;
+    if (!reduceMotion) {
+      twitch(third);
+      third ? flick(false, 6, 1800) : flick(false);
+    }
+    third ? heart() : sleepyZs();
+    if (third) openSlip();
   }
 
   // Three z's, small to larger, drifting up and a little right from her head
@@ -2280,6 +2285,25 @@ function setupCat(currentDay) {
       z.animate(frames, { duration: 1800, delay: i * 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
         .onfinish = () => z.remove();
     });
+  }
+
+  // A single small heart, floating up from her head
+  function heart() {
+    const scale = inner.getBoundingClientRect().width / 1611;
+    const h = document.createElement('span');
+    h.className = 'cat-z cat-heart';
+    h.setAttribute('aria-hidden', 'true');
+    h.textContent = '♡';
+    h.style.fontSize = `${16 * scale}px`;
+    placeInScene(h, CAT_HEAD);
+    inner.append(h);
+    const frames = reduceMotion
+      ? [{ opacity: 0 }, { opacity: 0.6 }, { opacity: 0 }]
+      : [{ opacity: 0, transform: 'translate(0, 0)' },
+         { opacity: 0.6, offset: 0.3 },
+         { opacity: 0, transform: `translate(${4 * scale}px, ${-44 * scale}px)` }];
+    h.animate(frames, { duration: 2000, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
+      .onfinish = () => h.remove();
   }
 
   // The slip: above the cat on desktop, centred under the title on phones
