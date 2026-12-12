@@ -1552,17 +1552,16 @@ function setupFairyLights(currentDay) {
   const unlit = ['lights-left-off', 'lights-right-off'].map(n => document.getElementById(`layer-${n}`));
   let on = true;
 
-  // Every lit group twinkles on its own: 2.8s, 3.7s or 4.6s, each from a random moment
-  const TWINKLE = { a: 2.8, b: 3.7, c: 4.6 };
+  // Every lit group blinks on its own clock (a 3.2s, b 4.1s, c 5.3s: style.css), each
+  // from a random moment. A group that is arriving today starts after its arrival.
+  const TWINKLE = { a: 3.2, b: 4.1, c: 5.3 };
   const groups = ['lights-left', 'lights-right', 'garland-glow'].flatMap(side =>
     ['a', 'b', 'c'].map(g => ({ g, img: document.getElementById(`layer-${side}-${g}`) })))
     .filter(x => x.img);
   groups.forEach(({ g, img }) => {
-    img.classList.add('glow-group');
-    img.style.setProperty('--twinkle-d', `${TWINKLE[g]}s`);
-    img.style.setProperty('--twinkle-delay', `${-Math.random() * TWINKLE[g] * 2}s`);
-    // the garland arrives on day 8: let it arrive first, then twinkle
-    img.addEventListener('animationend', e => { if (e.animationName === 'arrive') img.classList.remove('is-new'); });
+    img.classList.add('glow-group', `glow-group--${g}`);
+    img.style.setProperty('--twinkle-delay', `${-Math.random() * TWINKLE[g]}s`);
+    img.style.setProperty('--twinkle-wait', `${Math.random() * TWINKLE[g]}s`);
   });
   // The garland's bulbs can be clicked too (they sit over the steamy glass)
   const garlandBulbs = ['a', 'b', 'c'].map(g => document.getElementById(`layer-garland-glow-${g}`)).filter(Boolean);

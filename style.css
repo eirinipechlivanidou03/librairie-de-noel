@@ -730,18 +730,40 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 /* ---------- Fairy lights (from day 3) ---------- */
 
 /* The unlit bulbs (-off pictures, and the garland's pine) sit underneath and never change.
-   ON: the lit bulbs come in groups (three per string, three on the garland), each
-   slowly fading between 35% and 100% on its own clock (2.8s / 3.7s / 4.6s, set by
-   script.js with a random start), so bulbs glow up and dim at different moments.
+   ON: the lit bulbs come in groups (three per string, three on the garland). Each
+   group stays lit and blinks off for a moment on its own clock (a 3.2s, b 4.1s,
+   c 5.3s, from a random start set by script.js), so bulbs blink at different moments.
+   A group arriving today (the garland on day 8) blinks only after its arrival.
    OFF: every group fades with filter: opacity(0), so the 400ms fade never fights
    the twinkle (which animates opacity); the twinkle pauses while they're off. */
 .glow-group { transition: filter 0.4s var(--ease); }
+.glow-group--a { --blink: blink-a; --blink-d: 3.2s; }
+.glow-group--b { --blink: blink-b; --blink-d: 4.1s; }
+.glow-group--c { --blink: blink-c; --blink-d: 5.3s; }
 .glow-group:not(.is-new) {
-  animation: twinkle var(--twinkle-d, 3.7s) ease-in-out var(--twinkle-delay, 0s) infinite alternate;
+  animation: var(--blink) var(--blink-d) ease-in-out var(--twinkle-delay, 0s) infinite;
 }
-@keyframes twinkle {
-  from { opacity: 1; }
-  to   { opacity: 0.35; }
+.glow-group.is-new {
+  animation:
+    arrive 2.6s var(--ease) 0.6s backwards,   /* backwards: after arriving it lets go, so the switch can still fade it */
+    var(--blink) var(--blink-d) ease-in-out calc(3.2s + var(--twinkle-wait, 0s)) infinite;
+}
+@keyframes blink-a {
+  0%, 38%   { opacity: 1; }
+  45%       { opacity: 0.12; }
+  52%, 100% { opacity: 1; }
+}
+@keyframes blink-b {
+  0%, 60%   { opacity: 1; }
+  66%       { opacity: 0.15; }
+  72%       { opacity: 1; }
+  78%       { opacity: 0.2; }
+  84%, 100% { opacity: 1; }
+}
+@keyframes blink-c {
+  0%, 20%   { opacity: 1; }
+  28%       { opacity: 0.12; }
+  40%, 100% { opacity: 1; }
 }
 .lights-off .glow-group { filter: opacity(0); animation-play-state: paused; }
 /* The pointer only over a bulb (script.js checks the pixels) */
@@ -1141,7 +1163,7 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .is-music .light--sconce:not(.is-off) { animation: music-glow 2s ease-in-out infinite alternate; }
 .is-music:not(.lights-off) .glow-group:not(.is-new) {
   animation:
-    twinkle var(--twinkle-d, 3.7s) ease-in-out var(--twinkle-delay, 0s) infinite alternate,
+    var(--blink) var(--blink-d) ease-in-out var(--twinkle-delay, 0s) infinite,
     music-glow-filter 2s ease-in-out infinite alternate;
 }
 @keyframes music-glow { from { opacity: 1; } to { opacity: 0.94; } }
