@@ -729,27 +729,24 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* ---------- Fairy lights (from day 3) ---------- */
 
-/* The unlit bulbs (-off pictures) sit underneath and never change.
-   ON: the lit pictures twinkle very slowly and unevenly (opacity 0.88–1), different on each side.
-   OFF: the lit pictures fade with filter: opacity(0), so the 400ms fade never fights
+/* The unlit bulbs (-off pictures, and the garland's pine) sit underneath and never change.
+   ON: the lit bulbs come in groups (three per string, three on the garland), each
+   slowly fading between 35% and 100% on its own clock (2.8s / 3.7s / 4.6s, set by
+   script.js with a random start), so bulbs glow up and dim at different moments.
+   OFF: every group fades with filter: opacity(0), so the 400ms fade never fights
    the twinkle (which animates opacity); the twinkle pauses while they're off. */
-#layer-lights-left,
-#layer-lights-right {
-  transition: filter 0.4s var(--ease);
-  animation: twinkle 7.3s ease-in-out infinite;
+.glow-group { transition: filter 0.4s var(--ease); }
+.glow-group:not(.is-new) {
+  animation: twinkle var(--twinkle-d, 3.7s) ease-in-out var(--twinkle-delay, 0s) infinite alternate;
 }
-#layer-lights-right { animation-duration: 9.1s; animation-delay: -3s; }
 @keyframes twinkle {
-  0%, 100% { opacity: 1; }
-  21% { opacity: 0.9; }
-  38% { opacity: 0.97; }
-  62% { opacity: 0.88; }
-  80% { opacity: 0.95; }
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
 }
-.lights-off #layer-lights-left,
-.lights-off #layer-lights-right { filter: opacity(0); animation-play-state: paused; }
+.lights-off .glow-group { filter: opacity(0); animation-play-state: paused; }
 /* The pointer only over a bulb (script.js checks the pixels) */
-.scene__inner.is-over-lights { cursor: pointer; }
+.scene__inner.is-over-lights,
+.scene__inner.is-over-lights .fog { cursor: pointer; }
 
 /* The hidden switch: shows up as a small paper label when reached with the keyboard */
 .lights-switch:focus-visible,
@@ -838,7 +835,8 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .note.wish-card,
 .note.fabric,
 .note.cat-slip,
-.note.star-slip {
+.note.star-slip,
+.note.globe-card {
   left: auto;                     /* left / top are set by script.js */
   right: auto;
   bottom: auto;
@@ -1141,15 +1139,63 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 
 /* While it plays, the wall lights and the fairy lights breathe with it (±6%, ~2s) */
 .is-music .light--sconce:not(.is-off) { animation: music-glow 2s ease-in-out infinite alternate; }
-.is-music:not(.lights-off) #layer-lights-left {
-  animation: twinkle 7.3s ease-in-out infinite, music-glow-filter 2s ease-in-out infinite alternate;
-}
-.is-music:not(.lights-off) #layer-lights-right {
-  animation: twinkle 9.1s ease-in-out -3s infinite, music-glow-filter 2s ease-in-out infinite alternate;
+.is-music:not(.lights-off) .glow-group:not(.is-new) {
+  animation:
+    twinkle var(--twinkle-d, 3.7s) ease-in-out var(--twinkle-delay, 0s) infinite alternate,
+    music-glow-filter 2s ease-in-out infinite alternate;
 }
 @keyframes music-glow { from { opacity: 1; } to { opacity: 0.94; } }
 /* the fairy lights twinkle with opacity already, so they breathe with filter: opacity() */
 @keyframes music-glow-filter { from { filter: opacity(1); } to { filter: opacity(0.94); } }
+
+/* ---------- The globe (from day 8) ---------- */
+
+/* The spinning strip: 24 frames side by side, laid over the globe, only while it turns */
+.globe-spin {
+  position: absolute;
+  background-size: 2400% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+.globe-spin.is-spinning { opacity: 1; }
+/* Hover: a very soft warm glow around the sphere */
+.globe-glow {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lamp-mid) 0%, transparent 65%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease);
+}
+.globe-glow.is-hover { opacity: 1; }
+
+/* The postcard: where, how they say it, and what they do */
+.note.globe-card { width: 300px; rotate: 1deg; }
+.globe-card__label {
+  padding-right: 44px;            /* room for the ✕ */
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--ink-70);
+}
+.globe-card__place {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.globe-card__greeting {
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-70);
+}
+.note.globe-card .note__text { margin-top: 10px; font-size: 1.0625rem; }
 
 /* ---------- The poinsettias (from day 7) ---------- */
 
@@ -1220,7 +1266,9 @@ h1, h2, p, ol { margin: 0; font-weight: 400; }
 .scene__inner.is-over-cat .fog,
 .scene__inner.is-over-plant,
 .scene__inner.is-over-plant .fog,
-.scene__inner.is-over-player { cursor: pointer; }
+.scene__inner.is-over-player,
+.scene__inner.is-over-globe,
+.scene__inner.is-over-globe .fog { cursor: pointer; }
 /* Sleepy z's (and, every third pet, a little heart), floating up from her head,
    and the record player's little notes (position set by script.js) */
 .cat-z,

@@ -45,8 +45,13 @@ const LAYERS = {
   // v = a version number, bumped when the picture is replaced (so browsers fetch the new one)
   'lights-left-off':  { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 10, alt: '' },
   'lights-right-off': { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: '' },
-  'lights-left':      { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 10, alt: 'Fairy lights along the top shelves on the left.' },
-  'lights-right':     { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 10, alt: 'Fairy lights along the top shelves on the right.' },
+  // The lit bulbs, in three groups per side that twinkle on their own (see 10e)
+  'lights-left-a':    { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 20, alt: 'Fairy lights along the top shelves on the left.' },
+  'lights-left-b':    { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 20, alt: '' },
+  'lights-left-c':    { x: 0,      y: 4.172,  w: 31.056, h: 30.598, v: 20, alt: '' },
+  'lights-right-a':   { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 20, alt: 'Fairy lights along the top shelves on the right.' },
+  'lights-right-b':   { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 20, alt: '' },
+  'lights-right-c':   { x: 72.205, y: 15.299, w: 27.795, h: 19.471, v: 20, alt: '' },
   'ladder-static':    { x: 83.307, y: 17.038, w: 12.267, h: 76.565, v: 13, alt: 'A wooden library ladder leaning on the shelves.' },
   // The reading corner holds the rug, armchair, books, and the side table with
   // the reading lamp, the cup of hot chocolate and the candle (all in one picture)
@@ -68,7 +73,11 @@ const LAYERS = {
   // The two poinsettias stand in front of the cat (each one moves on its own, see 10l)
   'poinsettia-left':  { x: 43.168, y: 58.484, w: 5.512, h: 10.640, v: 19, alt: 'A red poinsettia in a pot on the windowsill.' },
   'poinsettia-right': { x: 53.416, y: 55.424, w: 8.463, h: 13.700, v: 19, alt: 'A second red poinsettia on the windowsill.' },
-  garland:      { x: 34.783, y: 1.53,   w: 30.823, h: 26.704, alt: 'A pine garland with small lights over the arched window.' },
+  // The garland over the arch: the pine with unlit bulbs, then three groups of lit bulbs
+  'garland-base':   { x: 34.394, y: 1.182, w: 31.910, h: 27.816, v: 20, alt: 'A pine garland with small lights over the arched window.' },
+  'garland-glow-a': { x: 34.394, y: 1.182, w: 31.910, h: 27.816, v: 20, alt: '' },
+  'garland-glow-b': { x: 34.394, y: 1.182, w: 31.910, h: 27.816, v: 20, alt: '' },
+  'garland-glow-c': { x: 34.394, y: 1.182, w: 31.910, h: 27.816, v: 20, alt: '' },
 };
 
 
@@ -87,7 +96,7 @@ const DAYS = [
   { day: 2,  layer: 'corner', with: ['side-table'],   // with: layers that arrive together with it
     title: 'A reading corner',
     text: 'A worn rug, a deep green armchair, a lamp on a little round table and a pile of books nobody has shelved yet. Every bookshop needs one seat that makes you stay.' },
-  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left', 'lights-right', 'ladder-static'],   // also: layers that arrive quietly
+  { day: 3,  layer: null, also: ['lights-left-off', 'lights-right-off', 'lights-left-a', 'lights-left-b', 'lights-left-c', 'lights-right-a', 'lights-right-b', 'lights-right-c', 'ladder-static'],   // also: layers that arrive quietly
     title: 'Fairy lights',
     text: 'Fairy lights along the top shelves tonight. Touch a bulb to switch them off, and again to switch them back on.' },
   { day: 4,  layer: null, interaction: 'candle',
@@ -103,10 +112,9 @@ const DAYS = [
   { day: 7,  layer: 'recordplayer', with: ['poinsettia-left', 'poinsettia-right'], interaction: 'record-player',
     title: 'A song and a star',
     text: 'The old record player in the corner works again. Drop the needle and let it play. And two étoiles de Noël have arrived for the windowsill.' },
-  // Day 8 is free since the record player and the poinsettias moved to day 7 (placeholder)
-  { day: 8,  layer: null,
-    title: 'A slow evening',
-    text: 'Nothing new tonight. Put a record on and stay a while.' },
+  { day: 8,  layer: 'garland-base', with: ['garland-glow-a', 'garland-glow-b', 'garland-glow-c'], interaction: 'globe',
+    title: 'Around the world',
+    text: 'Give the old globe on the shelf a spin and see where Christmas takes you tonight. And a pine garland now hangs over the window.' },
   // Day 9 is free since the fairy lights moved to day 3 (placeholder until it gets its own thing)
   { day: 9,  layer: null,
     title: 'A quiet evening',
@@ -114,9 +122,10 @@ const DAYS = [
   { day: 10, layer: 'tree',
     title: 'The tree',
     text: 'A real fir, nearly up to the top shelves, with parcels in brown paper waiting underneath.' },
-  { day: 11, layer: 'garland',
-    title: 'The garland',
-    text: 'Pine, cones and small lights, all along the arch of the window.' },
+  // Day 11 is free since the garland moved to day 8 (placeholder until it gets its own thing)
+  { day: 11, layer: null,
+    title: 'Snow on the rooftops',
+    text: 'Nothing new tonight. Watch the snow settle over the rooftops of Paris, and stay a little longer.' },
   { day: 12, layer: 'phone',
     title: 'An old telephone',
     text: 'Brass and polished wood. It hasn’t rung in years. Not yet.' },
@@ -1495,10 +1504,13 @@ function setupBookmarks(currentDay) {
    are big and mostly transparent, so they never take clicks themselves (that would
    block the bookmarks and the window). Instead we read the unlit bulbs' alpha
    once, and check whether the pointer is within ~10px of a bulb.
-   Keyboard and screen readers get a real (hidden) button. */
+   Keyboard and screen readers get a real (hidden) button.
+   The lit bulbs come in groups (three per string, three on the garland from day 8)
+   that twinkle on their own (style.css); the switch turns them all off and on. */
 
 const BULB_RADIUS = 10;    // CSS px around the pointer
 const BULB_ALPHA = 0.3;    // how opaque a pixel must be to count as a bulb
+const GARLAND_BULB_ALPHA = 0.6;   // the garland's lit bulbs have soft halos: only their bright centres count
 
 // Reads a picture's alpha at its natural size, once. Returns a test:
 // "is there a pixel more opaque than minAlpha within radius CSS px of this point?"
@@ -1540,6 +1552,21 @@ function setupFairyLights(currentDay) {
   const unlit = ['lights-left-off', 'lights-right-off'].map(n => document.getElementById(`layer-${n}`));
   let on = true;
 
+  // Every lit group twinkles on its own: 2.8s, 3.7s or 4.6s, each from a random moment
+  const TWINKLE = { a: 2.8, b: 3.7, c: 4.6 };
+  const groups = ['lights-left', 'lights-right', 'garland-glow'].flatMap(side =>
+    ['a', 'b', 'c'].map(g => ({ g, img: document.getElementById(`layer-${side}-${g}`) })))
+    .filter(x => x.img);
+  groups.forEach(({ g, img }) => {
+    img.classList.add('glow-group');
+    img.style.setProperty('--twinkle-d', `${TWINKLE[g]}s`);
+    img.style.setProperty('--twinkle-delay', `${-Math.random() * TWINKLE[g] * 2}s`);
+    // the garland arrives on day 8: let it arrive first, then twinkle
+    img.addEventListener('animationend', e => { if (e.animationName === 'arrive') img.classList.remove('is-new'); });
+  });
+  // The garland's bulbs can be clicked too (they sit over the steamy glass)
+  const garlandBulbs = ['a', 'b', 'c'].map(g => document.getElementById(`layer-garland-glow-${g}`)).filter(Boolean);
+
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'visually-hidden lights-switch';
@@ -1555,19 +1582,29 @@ function setupFairyLights(currentDay) {
     clickSound();
   }
 
-  let hit = () => false;
+  let hit = () => false, hitGarland = () => false;
   Promise.all(unlit.map(img => img.decode())).then(() => {
     const readers = unlit.map(img => pixelReader(img, BULB_RADIUS, BULB_ALPHA));
     hit = (x, y) => readers.some(onBulb => onBulb(x, y));
   }).catch(() => { /* no clicks on the pictures: the button still works */ });
+  Promise.all(garlandBulbs.map(img => img.decode())).then(() => {
+    const readers = garlandBulbs.map(img => pixelReader(img, BULB_RADIUS, GARLAND_BULB_ALPHA));
+    hitGarland = (x, y) => readers.some(onBulb => onBulb(x, y));
+  }).catch(() => {});
 
-  // Only clicks that didn't land on something of their own
+  // Only clicks that didn't land on something of their own (the globe wins over the bulbs)
   const free = target => !target.closest('button, a, .fog, .note');
+  const onLights = e => !onGlobe(e.clientX, e.clientY) && (
+    (free(e.target) && hit(e.clientX, e.clientY)) ||
+    (!e.target.closest('button, a, .note') && hitGarland(e.clientX, e.clientY)));
+  inner.addEventListener('pointerdown', e => {                     // a garland bulb over the glass: not a wipe of the steam
+    if (!e.target.closest('button, a, .note') && !onGlobe(e.clientX, e.clientY) && hitGarland(e.clientX, e.clientY)) e.stopPropagation();
+  }, true);
   inner.addEventListener('click', e => {
-    if (free(e.target) && hit(e.clientX, e.clientY)) toggle();
+    if (onLights(e)) toggle();
   });
   inner.addEventListener('pointermove', e => {
-    inner.classList.toggle('is-over-lights', free(e.target) && hit(e.clientX, e.clientY));
+    inner.classList.toggle('is-over-lights', onLights(e));
   });
 }
 
@@ -2777,6 +2814,198 @@ function setupPoinsettias(currentDay) {
 }
 
 
+/* ---------- 10m. The globe (from day 8) ----------
+   The big globe on the top-left shelf is part of the room picture. Click it (an
+   ellipse over the sphere): a sprite of 24 frames is laid exactly over it and steps
+   through two whole turns, fast then slower (~40 → 6 frames a second, ~2.2s), with
+   a soft tick on each frame that fades as it slows. It stops on frame 0 (the globe
+   as it is in the room), the sprite hides, and a postcard tells you a Christmas
+   tradition from somewhere. The 12 places come in a shuffled order and don't repeat
+   until all 12 have been shown (this visit only). */
+
+const GLOBE = { x: 17.042, y: 13.282, w: 4.930, h: 12.517, v: 20 };   // the sprite's box (% of the scene)
+const GLOBE_SPHERE = { cx: 54.9, cy: 43.9, rx: 41, ry: 34 };           // the sphere, in % of that box
+const GLOBE_FRAMES = 24;
+const GLOBE_TURNS = 2;                                    // whole turns, so it stops on frame 0
+const GLOBE_SPIN_MS = 2200;
+const GLOBE_FPS = { start: 40, end: 6 };
+const GLOBE_BAG_KEY = 'librairie-de-noel:globe-bag';
+const TRADITIONS = [
+  { place: 'Iceland', greeting: 'Gleðileg jól', text: 'On Christmas Eve Icelanders give each other books and spend the night reading. They call it Jólabókaflóð, the Christmas book flood.' },
+  { place: 'Japan', greeting: 'Merī Kurisumasu', text: 'Christmas Eve is a night for couples, and many families order a bucket of fried chicken for Christmas dinner.' },
+  { place: 'Norway', greeting: 'God jul', text: 'On Christmas Eve, brooms are hidden away so that witches and mischievous spirits can’t fly off on them.' },
+  { place: 'Catalonia', greeting: 'Bon Nadal', text: 'Children feed a smiling log called Caga Tió all December, then tap it with sticks on Christmas Eve until it “gives” sweets.' },
+  { place: 'Ukraine', greeting: 'Veseloho Rizdva', text: 'Trees are hung with little spider-web ornaments, a sign of good luck from an old folk tale.' },
+  { place: 'Italy', greeting: 'Buon Natale', text: 'On the night of 5 January, La Befana, a kind old witch on a broom, fills children’s stockings with sweets, or coal.' },
+  { place: 'Sweden', greeting: 'God jul', text: 'At 3 pm on Christmas Eve, much of the country sits down to watch the same Disney cartoon special, Kalle Anka, a tradition that goes back decades.' },
+  { place: 'Greece', greeting: 'Kalá Christoúgenna', text: 'Next to the tree, many homes light a little decorated boat, and old stories warn of the mischievous kallikántzari who visit for twelve days.' },
+  { place: 'Mexico', greeting: 'Feliz Navidad', text: 'For nine nights before Christmas, Las Posadas fill the streets with candlelit processions, songs and piñatas.' },
+  { place: 'Provence, France', greeting: 'Joyeux Noël', text: 'After the Christmas Eve supper, families set out thirteen desserts, from nougat to dried fruit.' },
+  { place: 'Poland', greeting: 'Wesołych Świąt', text: 'At the Christmas Eve supper, an extra place is set at the table for an unexpected guest.' },
+  { place: 'Venezuela', greeting: 'Feliz Navidad', text: 'In Caracas, people roller-skate to the early-morning Christmas masses in the days before Christmas.' },
+];
+let onGlobe = () => false;                                // the fairy lights ask this: the globe wins over a bulb
+
+function setupGlobe(currentDay) {
+  if (currentDay < 8) return;
+  const inner = document.querySelector('.scene__inner');
+  const card = document.getElementById('globeCard');
+
+  // The sprite, exactly over the globe, hidden while idle
+  const sprite = document.createElement('div');
+  sprite.className = 'globe-spin';
+  sprite.setAttribute('aria-hidden', 'true');
+  placeInScene(sprite, GLOBE);
+  const src = `assets/objects/globe-spin.webp?v=${GLOBE.v}`;
+  sprite.style.backgroundImage = `url("${src}")`;
+  const glow = document.createElement('div');
+  glow.className = 'globe-glow';
+  glow.setAttribute('aria-hidden', 'true');
+  placeInScene(glow, {
+    x: GLOBE.x + GLOBE.w * GLOBE_SPHERE.cx / 100,
+    y: GLOBE.y + GLOBE.h * GLOBE_SPHERE.cy / 100,
+    w: GLOBE.w * GLOBE_SPHERE.rx / 100 * 2 * 1.8,
+  });
+  document.getElementById('layers').prepend(glow, sprite);   // in the room, under everything that arrives later
+  const ready = new Promise(resolve => {                   // load the strip now, so the first spin never flickers
+    const pre = new Image();
+    pre.onload = pre.onerror = resolve;
+    pre.src = src;
+  });
+
+  // The sphere: an ellipse in the sprite's box
+  onGlobe = (x, y) => {
+    const r = sprite.getBoundingClientRect();
+    const dx = (x - (r.left + r.width * GLOBE_SPHERE.cx / 100)) / (r.width * GLOBE_SPHERE.rx / 100);
+    const dy = (y - (r.top + r.height * GLOBE_SPHERE.cy / 100)) / (r.height * GLOBE_SPHERE.ry / 100);
+    return dx * dx + dy * dy <= 1;
+  };
+  const over = e => !e.target.closest('button, a, .note') && onGlobe(e.clientX, e.clientY);
+  inner.addEventListener('pointerdown', e => { if (over(e)) e.stopPropagation(); }, true);
+  inner.addEventListener('pointermove', e => {
+    const on = over(e);
+    inner.classList.toggle('is-over-globe', on);
+    glow.classList.toggle('is-hover', on);
+  });
+  inner.addEventListener('pointerleave', () => { inner.classList.remove('is-over-globe'); glow.classList.remove('is-hover'); });
+  inner.addEventListener('click', e => { if (over(e)) spin(); });
+
+  // For keyboards and screen readers: a real (hidden) button
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'visually-hidden';
+  button.textContent = 'Spin the globe';
+  button.addEventListener('click', () => spin());
+  inner.append(button);
+
+  // The spin: the frame rate falls from 40 to 6 a second (ease-out). F(p) = frames done
+  // at p (0 → 1), scaled so it lands exactly on GLOBE_TURNS whole turns.
+  const total = GLOBE_FRAMES * GLOBE_TURNS;
+  const seconds = GLOBE_SPIN_MS / 1000;
+  const k = (GLOBE_FPS.start - GLOBE_FPS.end) / (total / seconds - GLOBE_FPS.end) - 1;   // the curve's shape
+  const rate = p => GLOBE_FPS.end + (GLOBE_FPS.start - GLOBE_FPS.end) * (1 - p) ** k;
+  const done = p => seconds * (GLOBE_FPS.end * p + (GLOBE_FPS.start - GLOBE_FPS.end) * (1 - (1 - p) ** (k + 1)) / (k + 1));
+  const show = frame => { sprite.style.backgroundPositionX = `${frame / (GLOBE_FRAMES - 1) * 100}%`; };
+  let spinning = false;
+  async function spin() {
+    if (spinning) return;
+    if (reduceMotion) { postcard(); return; }
+    spinning = true;
+    closeCard();
+    await ready;
+    show(0);
+    sprite.classList.add('is-spinning');
+    const t0 = performance.now();
+    let last = 0;
+    await new Promise(resolve => {
+      const step = now => {
+        const p = Math.min(1, (now - t0) / GLOBE_SPIN_MS);
+        const count = p < 1 ? Math.floor(done(p)) : total;
+        if (count !== last) {
+          last = count;
+          show(count % GLOBE_FRAMES);
+          tick(rate(p) / GLOBE_FPS.start);
+        }
+        if (p < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+    sprite.classList.remove('is-spinning');               // frame 0 = the globe in the room: no jump
+    spinning = false;
+    postcard();
+  }
+
+  // A soft tick (made, not a file), quieter as the globe slows
+  function tick(level) {
+    const out = soundOut();
+    if (!out) return;
+    const ctx = sound.ctx, t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(2400, t);
+    osc.frequency.exponentialRampToValueAtTime(900, t + 0.012);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.004 + 0.016 * level, t + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    osc.connect(gain).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.035);
+  }
+
+  // The places: a shuffled bag, refilled only once all 12 have been shown
+  let lastPlace = -1;
+  function nextPlace() {
+    let bag = [];
+    try { bag = JSON.parse(sessionStorage.getItem(GLOBE_BAG_KEY)) || []; } catch { /* fine */ }
+    if (!Array.isArray(bag) || !bag.length) {
+      bag = TRADITIONS.map((_, i) => i);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag[0] === lastPlace) bag.push(bag.shift());    // a new round never starts with the last place
+    }
+    const index = bag.shift();
+    lastPlace = index;
+    try { sessionStorage.setItem(GLOBE_BAG_KEY, JSON.stringify(bag)); } catch { /* fine */ }
+    return TRADITIONS[index] || TRADITIONS[0];
+  }
+
+  // The postcard: beside the globe on desktop, centred under the title on phones
+  let cardFrom = null;
+  function postcard() {
+    const t = nextPlace();
+    document.getElementById('globePlace').textContent = t.place;
+    document.getElementById('globeGreeting').textContent = t.greeting;
+    document.getElementById('globeText').textContent = t.text;
+    cardFrom = document.activeElement;
+    card.hidden = false;
+    card.style.animation = 'none';                        // replay the fade-in for each new place
+    void card.offsetWidth;
+    card.style.animation = '';
+    const r = sprite.getBoundingClientRect();
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const left = vw < 640 ? (vw - w) / 2 : r.right + 16;
+    const top = vw < 640 ? 96 : r.top;
+    card.style.left = `${clamp(left, 16, vw - w - 16)}px`;
+    card.style.top = `${clamp(top, 72, vh - h - 16)}px`;
+  }
+  function closeCard() {
+    if (card.hidden) return;
+    card.hidden = true;
+    if (card.contains(document.activeElement) && cardFrom) cardFrom.focus({ preventScroll: true });
+  }
+  document.getElementById('globeClose').addEventListener('click', closeCard);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+  document.addEventListener('pointerdown', e => {
+    if (card.hidden || card.contains(e.target) || over(e)) return;
+    closeCard();
+  });
+}
+
+
 /* ---------- 11. Start ---------- */
 
 const { day: currentDay, isPreview } = getCurrentDay();
@@ -2801,6 +3030,7 @@ setupStreetLife(currentDay);       // a car passing, windows across the street (
 setupCat(currentDay);              // Madeleine, the shop cat: pet her (day 6+)
 setupRecordPlayer(currentDay);     // drop the needle: five records (day 7+)
 setupPoinsettias(currentDay);      // two étoiles de Noël on the sill (day 7+)
+setupGlobe(currentDay);            // spin the globe: a Christmas tradition (day 8+)
 setupSoundToggle();
 buildCalendar(currentDay);
 setupNote(currentDay);

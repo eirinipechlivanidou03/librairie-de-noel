@@ -137,15 +137,43 @@
       "w": 3.455,
       "h": 0.862
     },
-    "lights-left": {
-      "file": "assets/objects/lights-left.webp",
+    "lights-left-a": {
+      "file": "assets/objects/lights-left-a.webp",
       "x": 0.0,
       "y": 4.172,
       "w": 31.056,
       "h": 30.598
     },
-    "lights-right": {
-      "file": "assets/objects/lights-right.webp",
+    "lights-left-b": {
+      "file": "assets/objects/lights-left-b.webp",
+      "x": 0.0,
+      "y": 4.172,
+      "w": 31.056,
+      "h": 30.598
+    },
+    "lights-left-c": {
+      "file": "assets/objects/lights-left-c.webp",
+      "x": 0.0,
+      "y": 4.172,
+      "w": 31.056,
+      "h": 30.598
+    },
+    "lights-right-a": {
+      "file": "assets/objects/lights-right-a.webp",
+      "x": 72.205,
+      "y": 15.299,
+      "w": 27.795,
+      "h": 19.471
+    },
+    "lights-right-b": {
+      "file": "assets/objects/lights-right-b.webp",
+      "x": 72.205,
+      "y": 15.299,
+      "w": 27.795,
+      "h": 19.471
+    },
+    "lights-right-c": {
+      "file": "assets/objects/lights-right-c.webp",
       "x": 72.205,
       "y": 15.299,
       "w": 27.795,
@@ -158,12 +186,33 @@
       "w": 26.165,
       "h": 79.346
     },
-    "garland": {
-      "file": "assets/objects/garland.webp",
-      "x": 34.783,
-      "y": 1.53,
-      "w": 30.823,
-      "h": 26.704
+    "garland-base": {
+      "file": "assets/objects/garland-base.webp",
+      "x": 34.394,
+      "y": 1.182,
+      "w": 31.91,
+      "h": 27.816
+    },
+    "garland-glow-a": {
+      "file": "assets/objects/garland-glow-a.webp",
+      "x": 34.394,
+      "y": 1.182,
+      "w": 31.91,
+      "h": 27.816
+    },
+    "garland-glow-b": {
+      "file": "assets/objects/garland-glow-b.webp",
+      "x": 34.394,
+      "y": 1.182,
+      "w": 31.91,
+      "h": 27.816
+    },
+    "garland-glow-c": {
+      "file": "assets/objects/garland-glow-c.webp",
+      "x": 34.394,
+      "y": 1.182,
+      "w": 31.91,
+      "h": 27.816
     },
     "phone": {
       "file": "assets/objects/phone.webp",
